@@ -64,6 +64,8 @@ class SolveRequest(BaseModel):
 class RepairRequest(BaseModel):
     latex: str
     hint: str = ""
+    error: str = ""
+    image: str = ""  # Optional base64 PNG crop for vision-guided proofreading
 
 
 class ModelDownloadRequest(BaseModel):
@@ -212,12 +214,12 @@ def _get_system_specs() -> dict[str, Any]:
 
     if (ram_gb >= 14.0 and vram_gb >= 3.5 and is_dedicated) or ram_gb >= 24.0:
         tier = "high"
-        suggested_id = "qwen35_vl"
-        headline = "Ready for vision-reasoning OCR"
+        suggested_id = "texteller"
+        headline = "Ready for every offline model"
         advice = (
             "Your laptop can run every offline model smoothly. "
-            "Qwen3.5 0.8B Vision is the most capable option (equations + labeled shapes), "
-            "or use TexTeller 3.0 for instant lightweight CPU solving."
+            "TexTeller 3.0 is recommended for math equations; add Qwen3.5 0.8B Vision "
+            "for labeled shapes/diagrams or GLM-OCR Vision for dense formulas."
         )
     elif ram_gb >= 12.0 or (is_dedicated and vram_gb >= 2.0):
         tier = "balanced"
@@ -360,6 +362,10 @@ def _build_models_status() -> dict[str, Any]:
         and mc.is_model_installed(active_engine)
         and (not active_spec.requires_llama or llama_ok)
     )
+    texteller_loaded = me.is_texteller_loaded()
+    active_model_loaded = (
+        texteller_loaded if active_engine == "texteller" else (running_llama == active_engine)
+    )
 
     return {
         "models_dir": str(paths.get_models_dir(ensure=False)),
@@ -367,6 +373,8 @@ def _build_models_status() -> dict[str, Any]:
         "llama_available": llama_ok,
         "llama_exe_path": str(paths.get_llama_server_exe()),
         "running_llama_model": running_llama,
+        "texteller_loaded": texteller_loaded,
+        "active_model_loaded": active_model_loaded,
         "any_ocr_installed": any_ocr_installed,
         "ready": active_ready or any_ocr_installed,
         "download": dl,
@@ -450,11 +458,29 @@ def api_repair_qwen(req: RepairRequest):
             "solver_result": me.solve_math("", user_hint=req.hint),
         }
 
-    repaired, status, error = me.repair_latex_with_qwen(req.latex)
+    img = None
+    if req.image and req.image.strip():
+        try:
+            img = _decode_image(req.image)
+        except HTTPException:
+            raise
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=f"Image decode failed: {e}")
+
+    t0_repair = time.perf_counter()
+    repaired, status, error, repaired_by = me.repair_latex_with_qwen(
+        req.latex,
+        parser_error=req.error,
+        image=img,
+    )
+    repair_ms = round((time.perf_counter() - t0_repair) * 1000.0, 1)
     solver_res = me.solve_math(repaired, user_hint=req.hint)
     payload: dict[str, Any] = {
         "status": status,
         "repaired_latex": repaired,
+        "repaired_by": repaired_by,
+        "repair_ms": repair_ms,
+        "changed": repaired.strip() != req.latex.strip(),
         "solver_result": solver_res,
     }
     if error:
@@ -619,11 +645,17 @@ def api_health():
         and mc.is_model_installed(active_engine)
         and (not active_spec.requires_llama or llama_ok)
     )
+    active_model_loaded = (
+        me.is_texteller_loaded()
+        if active_engine == "texteller"
+        else (llama_runtime.running_model_key == active_engine)
+    )
     return {
         "status": "ok",
         "service": "InfiniteMath API",
         "version": paths.APP_VERSION,
         "active_engine": active_engine,
+        "active_model_loaded": active_model_loaded,
         "ready": ready,
         "llama_available": llama_ok,
     }

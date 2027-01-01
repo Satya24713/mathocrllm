@@ -53,8 +53,8 @@ TEXTELLER_BASE = os.environ.get(
 
 QWEN_URL = os.environ.get(
     "INFINITEMATH_QWEN_URL",
-    "https://huggingface.co/bartowski/Qwen2.5-Math-1.5B-Instruct-GGUF/resolve/main/"
-    "Qwen2.5-Math-1.5B-Instruct-Q4_K_M.gguf",
+    "https://huggingface.co/unsloth/Qwen3.5-2B-GGUF/resolve/main/"
+    "Qwen3.5-2B-Q4_K_M.gguf",
 )
 
 GLM_OCR_BASE = os.environ.get(
@@ -69,29 +69,14 @@ QWEN35_VL_BASE = os.environ.get(
 
 
 MODEL_SPECS: dict[str, ModelSpec] = {
-    "qwen35_vl": ModelSpec(
-        id="qwen35_vl",
-        name="Qwen3.5 0.8B Vision",
-        role="ocr",
-        recommended=True,
-        requires_llama=True,
-        format_label="Q8_0 GGUF + mmproj",
-        description="Most capable option. Reads handwritten equations and labeled shapes/diagrams (triangles, circles, boxes), then outputs LaTeX to solve.",
-        ram_note="~1.6 GB RAM",
-        repo_id="ggml-org/Qwen3.5-0.8B-GGUF",
-        files=(
-            ModelFileSpec("Qwen3.5-0.8B-Q8_0.gguf", f"{QWEN35_VL_BASE}/Qwen3.5-0.8B-Q8_0.gguf", 833_590_240),
-            ModelFileSpec("mmproj-Qwen3.5-0.8B-Q8_0.gguf", f"{QWEN35_VL_BASE}/mmproj-Qwen3.5-0.8B-Q8_0.gguf", 115_923_616),
-        ),
-    ),
     "texteller": ModelSpec(
         id="texteller",
         name="TexTeller 3.0",
         role="ocr",
-        recommended=False,
+        recommended=True,
         requires_llama=False,
         format_label="ONNX",
-        description="Lightweight OCR for neat handwriting and formulas on CPU with no LLM server needed. Optional alternative to Qwen3.5.",
+        description="Purpose-trained for math formula OCR. Best choice for equations, runs fast in-process with no LLM server needed. Required (pick one OCR model).",
         ram_note="~1.5 GB RAM",
         repo_id="OleehyO/TexTeller",
         files=(
@@ -107,20 +92,6 @@ MODEL_SPECS: dict[str, ModelSpec] = {
             ModelFileSpec("vocab.json", f"{TEXTELLER_BASE}/vocab.json", 146_663),
         ),
     ),
-    "qwen_repair": ModelSpec(
-        id="qwen_repair",
-        name="Qwen Math Repair",
-        role="repair",
-        recommended=False,
-        requires_llama=True,
-        format_label="Q4_K_M GGUF",
-        description="Fixes messy reads if a symbol is misread. Optional — not required to solve math.",
-        ram_note="~1.8 GB RAM",
-        repo_id="bartowski/Qwen2.5-Math-1.5B-Instruct-GGUF",
-        files=(
-            ModelFileSpec("Qwen2.5-Math-1.5B-Instruct-Q4_K_M.gguf", QWEN_URL, 986_048_832),
-        ),
-    ),
     "glm_ocr": ModelSpec(
         id="glm_ocr",
         name="GLM-OCR Vision",
@@ -128,12 +99,41 @@ MODEL_SPECS: dict[str, ModelSpec] = {
         recommended=False,
         requires_llama=True,
         format_label="Q8_0 GGUF + mmproj",
-        description="Multimodal OCR for dense formulas, integrals, and matrices. Optional alternative to Qwen3.5 and TexTeller.",
+        description="Dedicated multimodal OCR for dense formulas, integrals, and matrices. Optional alternative to TexTeller.",
         ram_note="~2.5 GB RAM",
         repo_id="ggml-org/GLM-OCR-GGUF",
         files=(
             ModelFileSpec("GLM-OCR-Q8_0.gguf", f"{GLM_OCR_BASE}/GLM-OCR-Q8_0.gguf", 950_433_408),
             ModelFileSpec("mmproj-GLM-OCR-Q8_0.gguf", f"{GLM_OCR_BASE}/mmproj-GLM-OCR-Q8_0.gguf", 484_403_648),
+        ),
+    ),
+    "qwen35_vl": ModelSpec(
+        id="qwen35_vl",
+        name="Qwen3.5 0.8B Vision",
+        role="ocr",
+        recommended=False,
+        requires_llama=True,
+        format_label="Q8_0 GGUF + mmproj",
+        description="Optional general vision model best for labeled shapes and diagrams (triangles, circles, boxes). Less accurate than TexTeller 3.0 on pure math OCR.",
+        ram_note="~1.6 GB RAM",
+        repo_id="ggml-org/Qwen3.5-0.8B-GGUF",
+        files=(
+            ModelFileSpec("Qwen3.5-0.8B-Q8_0.gguf", f"{QWEN35_VL_BASE}/Qwen3.5-0.8B-Q8_0.gguf", 833_590_240),
+            ModelFileSpec("mmproj-Qwen3.5-0.8B-Q8_0.gguf", f"{QWEN35_VL_BASE}/mmproj-Qwen3.5-0.8B-Q8_0.gguf", 115_923_616),
+        ),
+    ),
+    "qwen_repair": ModelSpec(
+        id="qwen_repair",
+        name="Qwen3.5 2B Repair",
+        role="repair",
+        recommended=False,
+        requires_llama=True,
+        format_label="Q4_K_M GGUF",
+        description="Optional helper that proofreads messy or broken LaTeX (and uses Vision when an image is available). Not required to solve math.",
+        ram_note="~2.0 GB RAM",
+        repo_id="unsloth/Qwen3.5-2B-GGUF",
+        files=(
+            ModelFileSpec("Qwen3.5-2B-Q4_K_M.gguf", QWEN_URL, 1_280_835_840),
         ),
     ),
 }

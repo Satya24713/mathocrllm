@@ -1967,9 +1967,27 @@ html[data-theme="light"] .board-stage[data-cursor="pen"] {
 }
 
 .tape-item-time {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px;
   font-family: var(--font-mono);
   font-size: 10px;
   color: var(--text-muted);
+}
+
+.solve-time-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--accent-brand-soft);
+  color: var(--accent-brand);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 1.35;
+  vertical-align: middle;
 }
 
 /* =====================================================================

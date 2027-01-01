@@ -1716,7 +1716,7 @@
       const chip = document.createElement("div");
       chip.className = `inline-answer-tag ${entry.status === "loading" ? "is-loading" : "is-error"}`;
       if (entry.status === "loading") {
-        chip.innerHTML = `<span class="tag-spinner"></span><span>${escapeHtml(entry.loadingText || "Recognizing…")}</span>`;
+        chip.innerHTML = `<span class="tag-spinner"></span><span>${escapeHtml(entry.loadingText || "Thinking…")}</span>`;
       } else {
         chip.textContent = entry.status === "model_not_installed" ? "Install OCR model" : (entry.error || "Error");
         chip.addEventListener("click", (e) => {
@@ -1868,12 +1868,13 @@
     }
 
     // Deduplicate overlapping solves (IoU > 0.35 or center inside existing rect)
+    const initialLabel = getOcrLoadingLabel();
     let entry = findOverlappingEntry(sheet, worldRect);
     if (entry) {
       entry.sourceRect = { ...worldRect };
       entry.sourceIds = sourceIds;
       entry.status = "loading";
-      entry.loadingText = "Recognizing…";
+      entry.loadingText = initialLabel;
       entry.timestamp = Date.now();
     } else {
       entry = {
@@ -1882,13 +1883,16 @@
         sourceRect: { ...worldRect },
         sourceIds,
         status: "loading",
-        loadingText: "Recognizing…",
+        loadingText: initialLabel,
         operation: "EVALUATION",
         latex: "",
         exactLatex: "",
         approx: "",
         steps: [],
         engineLabel: "",
+        ocrMs: 0,
+        solveMs: 0,
+        totalMs: 0,
         error: "",
         timestamp: Date.now(),
       };
@@ -2183,6 +2187,7 @@
     octx.restore();
     const dataUrl = out.toDataURL("image/png");
 
+    const initialLabel = getOcrLoadingLabel();
     let entry = sheet.entries.find((e) => e.id === card.entryId);
     if (!entry) {
       entry = {
@@ -2190,13 +2195,16 @@
         sourceType: "scratchpad",
         cardId: card.id,
         status: "loading",
-        loadingText: "Recognizing…",
+        loadingText: initialLabel,
         operation: "EVALUATION",
         latex: "",
         exactLatex: "",
         approx: "",
         steps: [],
         engineLabel: "",
+        ocrMs: 0,
+        solveMs: 0,
+        totalMs: 0,
         error: "",
         timestamp: Date.now(),
       };
@@ -2204,7 +2212,7 @@
       sheet.entries.unshift(entry);
     } else {
       entry.status = "loading";
-      entry.loadingText = "Recognizing…";
+      entry.loadingText = initialLabel;
       entry.timestamp = Date.now();
     }
     sheet.selectedEntryId = entry.id;
@@ -2214,9 +2222,85 @@
   }
 
   // ===================================================================
+  // MODEL LOAD STATE & TIMING FEEDBACK HELPERS
+  // ===================================================================
+  function isModelInstalledById(modelId) {
+    return Boolean(state.modelsStatus?.models?.find((m) => m.id === modelId && m.installed));
+  }
+
+  function isModelLoaded(modelId) {
+    if (!state.modelsStatus || !modelId) return false;
+    if (modelId === "texteller") return Boolean(state.modelsStatus.texteller_loaded);
+    return state.modelsStatus.running_llama_model === modelId;
+  }
+
+  function markModelLoaded(modelId) {
+    if (!state.modelsStatus || !modelId) return;
+    if (modelId === "texteller") {
+      state.modelsStatus.texteller_loaded = true;
+    } else {
+      state.modelsStatus.running_llama_model = modelId;
+    }
+    if (state.modelsStatus.active_engine === modelId) {
+      state.modelsStatus.active_model_loaded = true;
+    }
+  }
+
+  function getOcrLoadingLabel() {
+    const activeId = state.modelsStatus?.active_engine || "texteller";
+    if (!isModelLoaded(activeId)) return "Preparing model…";
+    if (activeId.includes("qwen") || activeId.includes("glm")) return "Thinking…";
+    return "Reading…";
+  }
+
+  function getRepairLoadingLabel(entry) {
+    const targetId = entry?.cropDataUrl && isModelInstalledById("qwen35_vl") ? "qwen35_vl" : "qwen_repair";
+    if (!isModelLoaded(targetId)) return "Preparing model…";
+    return "Thinking…";
+  }
+
+  function formatSolveMs(ms) {
+    const n = Math.round(Number(ms) || 0);
+    return n > 0 ? `${n.toLocaleString()} ms` : "";
+  }
+
+  function formatSolveTime(ms) {
+    const n = Number(ms) || 0;
+    if (n <= 0) return "";
+    if (n >= 100) {
+      const sec = (n / 1000).toFixed(1);
+      return `${sec}s`;
+    }
+    return `${Math.round(n)} ms`;
+  }
+
+  function appendMetaWithTimeBadge(container, prefixText, ms, suffixText) {
+    container.innerHTML = "";
+    const parts = [];
+    if (prefixText) parts.push(prefixText);
+    const timeText = formatSolveTime(ms);
+    if (parts.length) {
+      container.appendChild(document.createTextNode(parts.join(" · ")));
+    }
+    if (timeText) {
+      if (container.childNodes.length) container.appendChild(document.createTextNode(" · "));
+      const badge = document.createElement("span");
+      badge.className = "solve-time-badge";
+      badge.textContent = timeText;
+      container.appendChild(badge);
+    }
+    if (suffixText) {
+      if (container.childNodes.length) container.appendChild(document.createTextNode(" · "));
+      container.appendChild(document.createTextNode(suffixText));
+    }
+  }
+
+  // ===================================================================
   // SHARED OCR & SYMPY SOLVE PIPELINE
   // ===================================================================
   async function runOcrAndSolveForEntry(sheet, entry, dataUrl) {
+    entry.cropDataUrl = dataUrl;
+    const activeId = state.modelsStatus?.active_engine || "texteller";
     try {
       const recResp = await fetch("/api/recognize", {
         method: "POST",
@@ -2233,12 +2317,14 @@
       }
       if (!recResp.ok || rec.status === "error") throw new Error(rec.detail || rec.error || "Recognition failed");
 
+      markModelLoaded(activeId);
       entry.latex = cleanDisplayLatex(rec.latex || "");
       entry.engineLabel = rec.engine_label || "";
       entry.reasoning = rec.reasoning || "";
+      entry.ocrMs = Number(rec.ocr_ms) || 0;
       entry.loadingText = "Solving…";
       syncViewsForEntry(sheet, entry);
-      await resolveEntryFromLatex(sheet, entry, entry.latex);
+      await resolveEntryFromLatex(sheet, entry, entry.latex, { isAfterOcr: true });
     } catch (err) {
       entry.status = "error";
       entry.error = err.message || "Error";
@@ -2246,10 +2332,11 @@
     }
   }
 
-  async function resolveEntryFromLatex(sheet, entry, latex) {
+  async function resolveEntryFromLatex(sheet, entry, latex, opts = {}) {
     entry.latex = cleanDisplayLatex(latex);
     entry.status = "loading";
     entry.loadingText = "Solving…";
+    if (!opts.isAfterOcr) entry.ocrMs = 0;
     syncViewsForEntry(sheet, entry);
     try {
       const resp = await fetch("/api/solve", {
@@ -2258,6 +2345,9 @@
         body: JSON.stringify({ latex: entry.latex }),
       });
       const data = await resp.json();
+      const solveMs = Number(data?.timing?.total_ms) || 0;
+      entry.solveMs = solveMs;
+      entry.totalMs = (opts.isAfterOcr ? (Number(entry.ocrMs) || 0) : 0) + solveMs;
       if (!resp.ok || data.status === "error") {
         entry.status = "error";
         entry.operation = data.operation || "PARSE / SOLVE ERROR";
@@ -2289,23 +2379,55 @@
 
   async function repairEntryWithQwen(sheet, entry) {
     if (!entry?.latex) return;
+    const prevLatex = cleanDisplayLatex(entry.latex).trim();
+    const prevSnapshot = {
+      status: entry.status,
+      error: entry.error,
+      operation: entry.operation,
+      exactLatex: entry.exactLatex,
+      approx: entry.approx,
+      steps: entry.steps,
+      loadingText: entry.loadingText,
+    };
+    const loadingLabel = getRepairLoadingLabel(entry);
+    const targetModelId = entry?.cropDataUrl && isModelInstalledById("qwen35_vl") ? "qwen35_vl" : "qwen_repair";
     inspQwenBtn.disabled = true;
-    inspQwenBtn.textContent = "Repairing…";
+    inspQwenBtn.textContent = loadingLabel;
+    entry.status = "loading";
+    entry.loadingText = loadingLabel;
+    syncViewsForEntry(sheet, entry);
     try {
       const resp = await fetch("/api/repair-qwen", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ latex: entry.latex }),
+        body: JSON.stringify({
+          latex: entry.latex,
+          error: prevSnapshot.error || "",
+          image: entry.cropDataUrl || "",
+        }),
       });
       const data = await resp.json();
       if (data.status === "model_not_installed" || data.status === "llama_missing") {
+        Object.assign(entry, prevSnapshot);
+        syncViewsForEntry(sheet, entry);
         showToast(data.error || "Qwen Repair is not installed yet.");
         openModelModal();
         return;
       }
-      if (data.status !== "ok") { showToast(data.error || "Repair failed."); return; }
-      entry.latex = cleanDisplayLatex(data.repaired_latex || entry.latex);
+      if (!resp.ok || data.status !== "ok") {
+        Object.assign(entry, prevSnapshot);
+        syncViewsForEntry(sheet, entry);
+        showToast(data.detail || data.error || "Repair failed.");
+        return;
+      }
+      markModelLoaded(targetModelId);
+      const nextLatex = cleanDisplayLatex(data.repaired_latex || entry.latex).trim();
+      const changed = Boolean(data.changed) || nextLatex !== prevLatex;
+      entry.latex = nextLatex;
+      entry.ocrMs = Number(data.repair_ms) || 0;
       const sr = data.solver_result;
+      entry.solveMs = Number(sr?.timing?.total_ms) || 0;
+      entry.totalMs = entry.ocrMs + entry.solveMs;
       if (sr && sr.status !== "error") {
         entry.status = "ok";
         entry.operation = sr.operation || entry.operation;
@@ -2322,10 +2444,19 @@
         entry.approx = "";
         entry.steps = [];
         entry.timestamp = Date.now();
+      } else {
+        Object.assign(entry, prevSnapshot);
       }
       syncViewsForEntry(sheet, entry);
-      showToast("Repaired with Qwen");
+      if (changed) {
+        const tLabel = formatSolveTime(entry.totalMs);
+        showToast(tLabel ? `Repaired with ${data.repaired_by || "Qwen"} (${tLabel})` : `Repaired with ${data.repaired_by || "Qwen"}`);
+      } else {
+        showToast("No change suggested — try editing LaTeX directly");
+      }
     } catch (err) {
+      Object.assign(entry, prevSnapshot);
+      syncViewsForEntry(sheet, entry);
       showToast(`Repair failed: ${err.message}`);
     } finally {
       inspQwenBtn.disabled = false;
@@ -2394,7 +2525,15 @@
       inspectorSelected.hidden = false;
       inspectorEmpty.hidden = true;
       inspOpLabel.textContent = entry.operation || "SOLVED EQUATION";
-      inspEngineTag.textContent = entry.engineLabel ? `${entry.engineLabel.split(" ")[0]} · ${formatTimeShort(entry.timestamp)}` : formatTimeShort(entry.timestamp);
+      const engineShort = entry.engineLabel ? entry.engineLabel.split(" ")[0] : "";
+      appendMetaWithTimeBadge(inspEngineTag, engineShort, entry.totalMs, formatTimeShort(entry.timestamp));
+      if (entry.ocrMs > 0 && entry.solveMs > 0) {
+        inspEngineTag.title = `Model: ${formatSolveMs(entry.ocrMs)} · SymPy: ${formatSolveMs(entry.solveMs)}`;
+      } else if (entry.solveMs > 0) {
+        inspEngineTag.title = `SymPy: ${formatSolveMs(entry.solveMs)}`;
+      } else {
+        inspEngineTag.title = "";
+      }
       inspLatexInput.value = cleanDisplayLatex(entry.latex);
       renderLatexInto(inspExpr, cleanDisplayLatex(entry.latex), false);
 
@@ -2511,10 +2650,10 @@
       const ansEl = document.createElement("div");
       ansEl.className = "tape-item-ans";
       if (te.status === "ok") renderLatexInto(ansEl, te.exactLatex || te.approx || "?", false);
-      else ansEl.textContent = te.status === "loading" ? "Solving…" : "Error";
+      else ansEl.textContent = te.status === "loading" ? (te.loadingText || "Solving…") : "Error";
       const tm = document.createElement("div");
       tm.className = "tape-item-time";
-      tm.textContent = `${te.operation || "SOLVED"} · ${formatTimeShort(te.timestamp)}`;
+      appendMetaWithTimeBadge(tm, te.operation || "SOLVED", te.totalMs, formatTimeShort(te.timestamp));
       btn.appendChild(exprEl);
       btn.appendChild(ansEl);
       btn.appendChild(tm);
@@ -2541,7 +2680,7 @@
         panY: s.panY,
         zoom: s.zoom,
         elements: s.elements,
-        entries: s.entries,
+        entries: s.entries.map(({ cropDataUrl: _c, ...rest }) => rest),
         selectedEntryId: s.selectedEntryId,
         cards: s.cards.map((c) => ({ id: c.id, strokes: c.strokes, entryId: c.entryId })),
       })),

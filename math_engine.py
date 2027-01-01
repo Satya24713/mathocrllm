@@ -93,6 +93,11 @@ def get_texteller():
         return _texteller_model, _texteller_tok, _texteller_img2latex
 
 
+def is_texteller_loaded() -> bool:
+    """Return True if TexTeller 3.0 ONNX model & tokenizer are currently resident in memory."""
+    return _texteller_model is not None and _texteller_tok is not None
+
+
 def unload_texteller() -> None:
     """Release loaded ONNX session handles so Windows can delete model files cleanly."""
     global _texteller_model, _texteller_tok, _texteller_img2latex
@@ -290,20 +295,62 @@ def segment_formula_lines(pil_img, min_gap_rows=6, min_line_height=14):
         crops.append(pil_img.crop((0, pad_top, width, pad_bottom)))
     return crops
 
-def repair_latex_with_qwen(raw_latex: str) -> tuple[str, str, str | None]:
+MATH_PROOFREADER_SYSTEM_PROMPT = (
+    "You are a careful, experienced mathematician proofreading noisy OCR output from someone's handwritten notebook "
+    "before passing it to a symbolic math engine (SymPy).\n"
+    "Think like a human inspecting a messy scan of handwritten math: OCR often splits a single expression across lines, "
+    "drops or breaks formatting, leaves stray spaces inside commands, misbalances delimiters, "
+    "or confuses visually similar handwritten strokes (digits, letters, bars, punctuation, operators).\n"
+    "When a parser error is provided, treat it as your strongest clue to what broke structurally.\n"
+    "When an image of the original handwriting is provided, trust the ink in front of you over the noisy OCR text.\n"
+    "Reconstruct the single cleanest, most mathematically plausible LaTeX the writer most likely meant — "
+    "never solve, simplify, evaluate, or invent unrelated math.\n"
+    "Output ONLY the corrected raw LaTeX with no explanation, no markdown fences, and no prose."
+)
+
+
+def _clean_repaired_latex(raw_out: str, has_trailing_equal: bool) -> str:
+    """Strip reasoning tags, fences, display macros, and prose wrappers from repaired LaTeX."""
+    out = re.sub(r"<think>[\s\S]*?</think>", "", raw_out or "", flags=re.IGNORECASE).strip()
+    fence = re.search(r"```(?:latex|tex|math)?\s*([\s\S]*?)\s*```", out, flags=re.IGNORECASE)
+    if fence:
+        out = fence.group(1).strip()
+    out = re.sub(r"(\$\$|\$|\\\[|\\\]|```(?:latex|tex|math)?|```)", "", out).strip()
+    out = re.sub(r"\\(?:textstyle|displaystyle|scriptstyle|scriptscriptstyle)\b\s*", "", out).strip()
+    out = re.sub(r"^(?:latex|corrected|output|fixed|expression|equation)\s*:\s*", "", out, flags=re.IGNORECASE).strip()
+    lines = [ln.strip() for ln in out.splitlines() if ln.strip()]
+    if len(lines) > 1:
+        math_lines = [ln for ln in lines if re.search(r"[\\=+\-*/^!0-9]", ln)]
+        out = math_lines[-1] if math_lines else lines[-1]
+    if has_trailing_equal and out and not out.endswith("="):
+        out += " ="
+    return out.strip()
+
+
+def repair_latex_with_qwen(
+    raw_latex: str,
+    parser_error: str = "",
+    image: Image.Image | None = None,
+) -> tuple[str, str, str | None, str]:
     """
-    Repair messy OCR tokens via embedded llama.cpp running Qwen Math Repair GGUF.
-    Returns: (repaired_latex, status, error_message)
+    Proofread and repair noisy OCR LaTeX via embedded llama.cpp.
+    Uses vision-guided proofreading (Qwen3.5 0.8B Vision) when the original handwriting crop
+    is provided and that model is installed, or text + parser-error proofreading via Qwen3.5 2B Repair.
+    Returns: (repaired_latex, status, error_message, repaired_by_label)
       status in {"ok", "empty", "model_not_installed", "llama_missing", "error"}
     """
     if not raw_latex or not raw_latex.strip():
-        return "", "empty", None
+        return "", "empty", None, ""
 
-    if not mc.is_model_installed("qwen_repair"):
+    use_vision = image is not None and mc.is_model_installed("qwen35_vl")
+    use_text = mc.is_model_installed("qwen_repair")
+
+    if not use_vision and not use_text:
         return (
             raw_latex,
             "model_not_installed",
-            "Qwen Math Repair model is not downloaded yet. Open Model Manager to install it.",
+            "Qwen Repair model is not downloaded yet. Open Model Manager to install it.",
+            "",
         )
 
     if not is_llama_available():
@@ -311,44 +358,80 @@ def repair_latex_with_qwen(raw_latex: str) -> tuple[str, str, str | None]:
             raw_latex,
             "llama_missing",
             "llama-server.exe is not bundled in bin\\llama\\. See BUILD_WINDOWS.md to add it.",
+            "",
         )
 
     has_trailing_equal = bool(re.search(r"=\s*\??\s*$", raw_latex))
     input_str = re.sub(r"=\s*\??\s*$", "", raw_latex).strip()
 
-    prompt = (
-        "You are a strict mathematical LaTeX compiler. "
-        f"Input: {input_str}\n"
-        "Fix spaced tokens (e.g. c o t -> \\cot, s i n -> \\sin, d x -> \\,dx). "
-        "If distinct 1D integrals or expressions are multiplied, wrap each in \\left( ... \\right). "
-        "Do NOT solve, complete, or add '='. Output ONLY the raw corrected LaTeX."
-    )
+    user_parts = [f"Previous OCR LaTeX:\n{input_str}"]
+    if parser_error and parser_error.strip():
+        # Strip verbose SymPy caret underline lines so the clue stays concise and crisp
+        err_line = parser_error.strip().splitlines()[0].strip()
+        if err_line:
+            user_parts.append(f"Parser error:\n{err_line}")
+    user_parts.append("Return the corrected raw LaTeX only.")
+    user_text = "\n\n".join(user_parts)
 
-    model_path = mc.get_model_file_paths("qwen_repair")[0]
     try:
-        out = llama_runtime.chat_completion(
-            model_key="qwen_repair",
-            model_path=model_path,
-            messages=[{"role": "user", "content": prompt}],
-            ctx_size=1024,
-            temperature=0.0,
-            max_tokens=256,
-            stop=["<|im_end|>", "<|endoftext|>"],
-        )
-        out = re.sub(r"(\$\$|\$|\\\[|\\\]|```(?:latex)?|```)", "", out).strip()
-        if has_trailing_equal and out and not out.endswith("="):
-            out += " ="
-        return (out or raw_latex), "ok", None
+        if use_vision and image is not None:
+            model_path, mmproj_path = mc.get_model_file_paths("qwen35_vl")
+            padded_img = _normalize_image_for_ocr(image)
+            buf = io.BytesIO()
+            padded_img.save(buf, format="PNG")
+            b64_png = base64.b64encode(buf.getvalue()).decode("ascii")
+            messages = [
+                {"role": "system", "content": MATH_PROOFREADER_SYSTEM_PROMPT},
+                {
+                    "role": "user",
+                    "content": [
+                        {"type": "text", "text": user_text},
+                        {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64_png}"}},
+                    ],
+                },
+            ]
+            out = llama_runtime.chat_completion(
+                model_key="qwen35_vl",
+                model_path=model_path,
+                mmproj_path=mmproj_path,
+                messages=messages,
+                ctx_size=4096,
+                temperature=0.0,
+                max_tokens=200,
+                stop=["<|im_end|>", "<|endoftext|>"],
+                extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+            )
+            repaired_by = "Qwen3.5 Vision"
+        else:
+            model_path = mc.get_model_file_paths("qwen_repair")[0]
+            messages = [
+                {"role": "system", "content": MATH_PROOFREADER_SYSTEM_PROMPT},
+                {"role": "user", "content": user_text},
+            ]
+            out = llama_runtime.chat_completion(
+                model_key="qwen_repair",
+                model_path=model_path,
+                messages=messages,
+                ctx_size=1024,
+                temperature=0.0,
+                max_tokens=200,
+                stop=["<|im_end|>", "<|endoftext|>"],
+                extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+            )
+            repaired_by = "Qwen3.5 2B"
+
+        cleaned = _clean_repaired_latex(out, has_trailing_equal)
+        return (cleaned or raw_latex), "ok", None, repaired_by
     except LlamaServerError as e:
-        return raw_latex, "error", str(e)
+        return raw_latex, "error", str(e), ""
     except Exception as e:
         logger.warning("Embedded llama.cpp LaTeX cleanup note: %s", e)
-        return raw_latex, "error", str(e)
+        return raw_latex, "error", str(e), ""
 
 
 def clean_latex_with_local_llm(raw_latex: str) -> str:
     """Backwards-compatible wrapper using embedded llama.cpp (Qwen Math Repair)."""
-    repaired, _status, _err = repair_latex_with_qwen(raw_latex)
+    repaired, _status, _err, _by = repair_latex_with_qwen(raw_latex)
     return repaired
 
 
