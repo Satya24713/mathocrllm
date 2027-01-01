@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="InfiniteMath logo">
+  <!-- Rounded obsidian tile -->
+  <rect x="10" y="10" width="236" height="236" rx="52" fill="#13161c" stroke="#262b36" stroke-width="5"/>
+  <!-- Subtle axis crosshair hint -->
+  <line x1="128" y1="60" x2="128" y2="196" stroke="#262b36" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="48" y1="128" x2="208" y2="128" stroke="#262b36" stroke-width="2.5" stroke-linecap="round"/>
+  <!-- Continuous geometric infinity loop with subtle integral inflection -->
+  <path
+    d="M128 128 C108 92, 62 92, 58 128 C54 164, 108 164, 128 128 C148 92, 202 92, 198 128 C194 164, 148 164, 128 128 Z"
+    fill="none"
+    stroke="#f59e0b"
+    stroke-width="15"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Integrated subtle integral S-inflection through origin -->
+  <path
+    d="M141 72 C132 72, 130 82, 129 98 L127 158 C126 174, 124 184, 115 184"
+    fill="none"
+    stroke="#f59e0b"
+    stroke-width="8.5"
+    stroke-linecap="round"
+    opacity="0.72"
+  />
+  <circle cx="141" cy="72" r="4.5" fill="#f59e0b" opacity="0.85"/>
+  <circle cx="115" cy="184" r="4.5" fill="#f59e0b" opacity="0.85"/>
+</svg>

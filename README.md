@@ -1,60 +1,98 @@
-# Handwritten Math OCR + Symbolic Studio
+# InfiniteMath `v1.1.0`
 
-A deterministic, sub-second handwriting-to-math workbench with **Dual OCR Engine Support** and an extended symbolic ALU engine (**`SymPy`**).
+A standalone, **100% offline** Windows desktop precision math workstation powered by local handwriting OCR and a deterministic **SymPy** symbolic engine. No Ollama, no Gemini, no Gradio, no cloud APIs, and no pre-bundled model weights.
 
-Choose between two vision recognition backends directly from the UI:
-* **`GLM-OCR` (0.9B Ollama)**: Multimodal vision-language model running locally in Ollama.
-* **`TexTeller 3.0` (298M ONNX)**: High-speed Vision Transformer running in-process via ONNX Runtime with automatic multi-line equation stack segmentation.
+Write naturally on digital paper, highlight the exact step you want to check with **Solve** (`M`), and get a handwritten answer right next to your work without leaving the canvas.
+
+---
+
+## Key Features
+
+- **Infinite Board & Scratchpad Tabs**: Switch between freeform infinite canvases and row-by-row lined Scratchpad sheets. Double-click any tab to rename, save/open projects as JSON, import images, export PNGs, and cycle paper styles (Engineering Grid, Ruled Lines, Blank).
+- **Obsidian Studio (Dark) & Drafting Paper (Light)**: Purpose-built dark and light workspace themes that adapt grid lines, ink defaults, and UI chrome cleanly.
+- **Sculpted Left Tool Rail**: Pen (`P`), Eraser (`E`), Lasso / Select (`S`), Pan (`H` or hold `Space`), Geometric Shapes (`G` — rectangle, circle/ellipse, line, arrow, triangle, and 2D coordinate axes with `Shift` snapping), and Solve Region (`M`).
+- **12-Swatch + Hue Ink Picker**: Adaptive black/white ink plus 11 preset swatches, continuous Hue spectrum slider, custom color picker, and stroke width presets/slider (`1–14px`).
+- **Handwritten 2D KaTeX Native Canvas Answers**: Solved results are rendered directly on the canvas using vendored offline KaTeX so they zoom (`50–250%`), pan, move, resize, erase, and undo like ink.
+- **Resizable Math Tape & Inspector Drawer**: Drag the drawer edge (`260–580px`) to inspect a reverse-chronological history tape, step-by-step SymPy derivations, editable LaTeX re-solve, optional Qwen LaTeX repair, copy actions, and entry deletion.
+- **Hardware-Aware Offline Models Modal**: Detects your system RAM and GPU/VRAM to recommend the best model tier, with resumable downloads, live progress streaming, one-click engine switching, and deletion.
+- **Tabbed Guide (`?`)**: Built-in **How to Use**, **Why I Built This**, and **Shortcuts & Tips** modal accessible anytime with `?`.
+
+---
+
+## Downloadable Offline Models
+
+Models are **not** bundled with the installer. Download only what you need from the in-app **Offline Models** manager; files are stored locally in:
+
+```text
+%LOCALAPPDATA%\InfiniteMath\models\
+```
+
+| Model | Role | Source Repo | Approx. Download | RAM Note | Runtime |
+| --- | --- | --- | --- | --- | --- |
+| **TexTeller 3.0** | Default OCR (Recommended) | `OleehyO/TexTeller` | ~1.25 GB | ~1.5 GB RAM | In-process ONNX |
+| **Qwen Math Repair** | Optional LaTeX repair (`Q4_K_M` GGUF) | `bartowski/Qwen2.5-Math-1.5B-Instruct-GGUF` | ~986 MB | ~1.8 GB RAM | Embedded `llama-server.exe` |
+| **GLM-OCR Vision** | Optional multimodal OCR (`Q8_0` GGUF + mmproj) | `ggml-org/GLM-OCR-GGUF` | ~1.43 GB | ~2.5 GB RAM | Embedded `llama-server.exe` |
+
+> **Note:** TexTeller 3.0 runs directly in-process via ONNX Runtime. Qwen Math Repair and GLM-OCR Vision use the embedded `llama-server.exe` runtime (placed in `bin\llama\` during packaging — see [BUILD_WINDOWS.md](BUILD_WINDOWS.md)).
 
 ---
 
 ## Supported Mathematical Capabilities
 
-1. **Systems of Linear & Nonlinear Equations:**
-   - Multi-line equations separated by `\\`, `\newline`, commas, or wrapped in `\begin{cases} ... \end{cases}`.
-   - Example: $2x + 3y = 0 \\ 4x + 8y = 9 \implies x = -\frac{27}{4}, \quad y = \frac{9}{2}$
-   - Handles 2-variable, 3-variable, and $n$-variable systems.
+Powered by the deterministic SymPy engine in `math_engine.py`:
 
-2. **Matrices and Linear Algebra:**
-   - Detects `\begin{pmatrix}`, `\begin{bmatrix}`, and `\begin{vmatrix}`.
-   - **Determinants:** `\begin{vmatrix} 1 & 2 \\ 3 & 4 \end{vmatrix} \implies -2`
-   - **Matrix Inverses:** `\begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}^{-1}`
-   - Dimensions, trace, and symbolic matrix representations.
-
-3. **Limits:**
-   - Evaluates limits at points and infinity ($\lim_{x \to a}$, $\lim_{x \to \infty}$, $\lim_{x \to 0}$).
-   - Example: $\lim_{x \to 0} \frac{\sin x}{x} = 1$
-
-4. **Series Summations & Products:**
-   - Evaluates finite sums, infinite closed-form series, and products ($\sum_{n=1}^k$, $\sum_{n=1}^\infty$, $\prod_{n=1}^k$).
-   - Example: $\sum_{n=1}^{10} n^2 = 385$
-
-5. **Higher-Order & Partial Derivatives:**
-   - Evaluates $n$-th order derivatives: $\frac{d^2}{dx^2}(x^4 - 2x^2) = 12x^2 - 4$.
-
-6. **Partial Fraction Decomposition:**
-   - Computes partial fractions via `apart`: $\frac{1}{x^2 - 1} = -\frac{1}{2(x+1)} + \frac{1}{2(x-1)}$.
-
-7. **Trigonometric & Hyperbolic Identities:**
-   - Simplification of trigonometric and hyperbolic expressions: $\sin^2 x + \cos^2 x = 1$.
-
-8. **Polynomial Expansion & Factoring:**
-   - Factoring: $x^3 - 8 = (x - 2)(x^2 + 2x + 4)$.
-   - Expansion: $(x + 2)^3 = x^3 + 6x^2 + 12x + 8$.
-
-9. **Single Equations & Calculus:**
-   - Algebraic, quadratic, cubic, transcendental equations.
-   - Definite and indefinite integrals ($\int_0^3 x^2 dx = 9$).
+- **Arithmetic & Algebraic Evaluation**: Exact symbolic simplification and safely formatted real or complex numeric approximations.
+- **Equations & Quadratics**: Linear, quadratic (including complex roots with discriminant & quadratic formula steps), polynomial, transcendental, and integral equations (`=` with optional solve target hint).
+- **Systems of Equations**: Linear and nonlinear multi-variable systems separated by `\\`, `\newline`, commas, or `\begin{cases}...\end{cases}` (with matrix form and determinant steps for linear systems).
+- **Matrices & Linear Algebra**: Real and complex matrices (`pmatrix`, `bmatrix`, `vmatrix`, `Vmatrix`, `matrix`, `array`), determinants, inverses (including complex inverses), transposes, Hermitian/conjugate transposes, conjugates, eigenvalues, dimensions, trace, matrix powers, addition/subtraction, and multiplication.
+- **Complex Numbers**: Imaginary unit `i`, conjugates, `Re`/`Im`, `arg`, and complex expansion/simplification (while keeping `i` as a bound variable in sums, products, limits, integrals, and derivatives when appropriate).
+- **Calculus**: Definite and indefinite single and double integrals (with rule extraction from SymPy's `manualintegrate`), multi-integral sums, products of independent 1D integrals, and spherical octant triple integrals.
+- **Higher-Order & Partial Derivatives**: First- and $n$-th order derivatives (`\frac{d^n}{dx^n}`, `\partial`, prime notation) without double-differentiating parsed `Derivative` nodes.
+- **Limits**: Finite-point and infinity limits (`\lim_{x \to a}`, `\lim_{x \to \infty}`).
+- **Series Summations & Products**: Finite and infinite closed-form summations (`\sum`) and products (`\prod` via SymPy evaluation).
+- **Trigonometric & Hyperbolic Simplification**: Simplification via `trigsimp` (e.g., $\sin^2 x + \cos^2 x = 1$).
+- **Partial Fraction Decomposition**: Rational decomposition via `apart` when hinted (`apart` / `partial`).
+- **Polynomial Factoring & Expansion**: Symbolic `factor` and `expand` operations.
+- **Jacobians**: Coordinate transformation Jacobian matrices and determinants with partial-derivative steps and OCR LHS auto-healing.
 
 ---
 
-## Quickstart
+## Running from Source
+
+Requires **Python 3.11 (x64)** on Windows 10/11 (with Microsoft Edge WebView2 Runtime for the desktop window).
 
 ```powershell
-python lfm_math_agent.py
+python -m venv .venv-desktop
+.\.venv-desktop\Scripts\Activate.ps1
+
+python -m pip install --upgrade pip
+pip install -r requirements-desktop.txt
 ```
-Or the simplified calculator:
+
+Launch the standalone desktop window (FastAPI + pywebview / Edge WebView2):
+
 ```powershell
-python app.py
+python desktop_app.py
 ```
-Open your browser at `http://127.0.0.1:7860`.
+
+Or run the FastAPI backend directly in browser mode:
+
+```powershell
+uvicorn server:app --host 127.0.0.1 --port 8765
+```
+
+Then open `http://127.0.0.1:8765` in your browser. (Running `python server.py` directly binds to port `8000` with reload enabled.)
+
+---
+
+## Building the Windows `.exe` & Installer
+
+See [BUILD_WINDOWS.md](BUILD_WINDOWS.md) for step-by-step instructions to bundle `dist\InfiniteMath\InfiniteMath.exe` with PyInstaller (`InfiniteMath.spec`) and compile the per-user, no-Admin/UAC installer (`Output\InfiniteMath-Setup.exe`) with Inno Setup 6 (`installer.iss`).
+
+---
+
+## Privacy & Offline Operation
+
+- No accounts, no telemetry, no API keys, and no cloud inference.
+- Internet access is used **only** when you explicitly click **Download** in the Offline Models manager (fetching model files directly from Hugging Face into `%LOCALAPPDATA%\InfiniteMath\models\`).
+- Once downloaded, recognition, optional LaTeX repair, SymPy solving, and KaTeX rendering all run **100% offline** on your machine.

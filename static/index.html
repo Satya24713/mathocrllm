@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>InfiniteMath</title>
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg" />
+  <link rel="stylesheet" href="vendor/katex/katex.min.css" />
+  <script defer src="vendor/katex/katex.min.js"></script>
+  <script defer src="vendor/katex/contrib/auto-render.min.js"></script>
+  <link rel="stylesheet" href="style.css?v=1.1.0" />
+</head>
+<body>
+  <div class="studio-shell" id="studio-shell">
+
+    <!-- ============================================================
+         ZONE B: DOCKED VERTICAL LEFT TOOL RAIL (56px wide)
+         ============================================================ -->
+    <aside class="tool-rail" aria-label="Primary Tools">
+      <div class="rail-brand" title="InfiniteMath">
+        <svg viewBox="0 0 64 36" width="28" height="16" aria-hidden="true">
+          <path
+            d="M32 18 C25 5, 8 5, 7 18 C6 31, 25 31, 32 18 C39 5, 58 5, 57 18 C56 31, 39 31, 32 18 Z"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="4.4"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          />
+          <path
+            d="M36 4 C33 4, 32.5 7, 32.2 11 L31.8 25 C31.5 29, 31 32, 28 32"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            opacity="0.78"
+          />
+        </svg>
+      </div>
+
+      <nav class="rail-tools" aria-label="Drawing and Math Tools">
+        <button type="button" class="rail-btn active" data-tool="pen" id="tool-pen" title="Pen (P)" aria-label="Pen">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path class="icon-tint" d="M16.2 3.8a2.3 2.3 0 0 1 3.25 3.25L8.6 17.9 4.2 19.2l1.3-4.4L16.2 3.8Z" fill="currentColor" />
+            <path d="M14.2 5.8 18.2 9.8" />
+            <path d="M4.2 19.8h15.6" opacity="0.45" />
+          </svg>
+        </button>
+        <button type="button" class="rail-btn" data-tool="eraser" id="tool-eraser" title="Eraser (E)" aria-label="Eraser">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path class="icon-tint" d="M8.4 19.6 3.9 15.1a2 2 0 0 1 0-2.8l8.8-8.8a2 2 0 0 1 2.8 0l4.5 4.5a2 2 0 0 1 0 2.8l-8.8 8.8a2 2 0 0 1-2.8 0Z" fill="currentColor" />
+            <path d="m7.9 8.3 7.8 7.8" />
+            <path d="M11.6 19.6h8.6" opacity="0.55" />
+          </svg>
+        </button>
+        <button type="button" class="rail-btn" data-tool="select" id="tool-select" title="Lasso / Select (S)" aria-label="Lasso Select">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse class="icon-tint" cx="12" cy="10.5" rx="8" ry="6.2" stroke-dasharray="3.2 2.4" fill="currentColor" />
+            <path d="M8.8 16.2c-.8 1.2-.5 2.7.5 3.8" />
+            <circle cx="8.6" cy="16" r="1.8" fill="currentColor" stroke="none" />
+          </svg>
+        </button>
+        <button type="button" class="rail-btn" data-tool="pan" id="tool-pan" title="Pan (H or hold Space)" aria-label="Pan">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+            <path class="icon-tint" d="M18 11.2V7a1.5 1.5 0 0 0-3 0v3.2M15 9.8V4.6a1.5 1.5 0 0 0-3 0v5.2M12 9.8V5.6a1.5 1.5 0 0 0-3 0v5.6M9 11.2V8a1.5 1.5 0 0 0-3 0v6.2a6.4 6.4 0 0 0 6.4 6.4h1.2a5.8 5.8 0 0 0 5.8-5.8V9.4a1.5 1.5 0 0 0-3 0v1.8" fill="currentColor" />
+          </svg>
+        </button>
+
+        <!-- Geometric Shapes Tool & Flyout Picker -->
+        <div class="rail-popover-wrap">
+          <button type="button" class="rail-btn" data-tool="shape" id="tool-shape" title="Shapes (G)" aria-label="Geometric Shapes" aria-haspopup="true" aria-expanded="false">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path class="icon-tint" d="M12 3.4 16.7 11H7.3L12 3.4Z" fill="currentColor" />
+              <rect class="icon-tint" x="3.5" y="13.5" width="7" height="7" rx="1.4" fill="currentColor" />
+              <circle class="icon-tint" cx="17" cy="17" r="3.6" fill="currentColor" />
+            </svg>
+          </button>
+          <div class="floating-popover shapes-popover" id="shapes-popover" hidden>
+            <div class="popover-section-label">Geometric Shapes</div>
+            <div class="shapes-grid" role="group" aria-label="Shape Type">
+              <button type="button" class="shape-btn active" data-shape="rect" title="Rectangle / Box (Shift: Square)" aria-label="Rectangle">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><rect x="4" y="6" width="16" height="12" rx="1"/></svg>
+                <span>Box</span>
+              </button>
+              <button type="button" class="shape-btn" data-shape="ellipse" title="Circle / Ellipse (Shift: Circle)" aria-label="Circle or Ellipse">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9"><ellipse cx="12" cy="12" rx="8" ry="6.5"/></svg>
+                <span>Circle</span>
+              </button>
+              <button type="button" class="shape-btn" data-shape="line" title="Straight Line (Shift: 45° Snap)" aria-label="Straight Line">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="20" x2="20" y2="4"/></svg>
+                <span>Line</span>
+              </button>
+              <button type="button" class="shape-btn" data-shape="arrow" title="Arrow (Shift: 45° Snap)" aria-label="Arrow">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="20" x2="19" y2="5"/><polyline points="11 5 19 5 19 13"/></svg>
+                <span>Arrow</span>
+              </button>
+              <button type="button" class="shape-btn" data-shape="triangle" title="Triangle" aria-label="Triangle">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"><polygon points="12 4 21 19 3 19"/></svg>
+                <span>Triangle</span>
+              </button>
+              <button type="button" class="shape-btn" data-shape="axes" title="2D Coordinate Axes (X/Y)" aria-label="2D Coordinate Axes">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="21" x2="12" y2="3"/><polyline points="9 6 12 3 15 6"/><line x1="3" y1="12" x2="21" y2="12"/><polyline points="18 9 21 12 18 15"/></svg>
+                <span>Axes</span>
+              </button>
+            </div>
+            <div class="popover-hint">Hold <kbd>Shift</kbd> for square, circle, or 45° snap.</div>
+          </div>
+        </div>
+
+        <button type="button" class="rail-btn rail-solve" data-tool="solve" id="tool-solve" title="Solve Region (M)" aria-label="Solve Equation">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 8.5V6.2A2.2 2.2 0 0 1 6.2 4h2.3" />
+            <path d="M15.5 4h2.3A2.2 2.2 0 0 1 20 6.2v2.3" />
+            <path d="M20 15.5v2.3a2.2 2.2 0 0 1-2.2 2.2h-2.3" />
+            <path d="M8.5 20H6.2A2.2 2.2 0 0 1 4 17.8v-2.3" />
+            <line x1="8.2" y1="10.2" x2="15.8" y2="10.2" stroke-width="2.1" />
+            <line x1="8.2" y1="13.8" x2="15.8" y2="13.8" stroke-width="2.1" />
+          </svg>
+        </button>
+
+        <span class="rail-divider" aria-hidden="true"></span>
+
+        <!-- Ink Weight & Color Popover -->
+        <div class="rail-popover-wrap">
+          <button type="button" class="rail-btn rail-ink-btn" id="ink-btn" title="Ink Weight & Color" aria-label="Ink Weight and Color" aria-haspopup="true" aria-expanded="false">
+            <span class="ink-dot-indicator" id="ink-dot-indicator"></span>
+          </button>
+          <div class="floating-popover ink-popover" id="ink-popover" hidden>
+            <div class="popover-label-row">
+              <span class="popover-section-label">Stroke Width</span>
+              <span class="popover-value" id="stroke-width-value">3px</span>
+            </div>
+            <div class="weight-row" role="group" aria-label="Stroke Width Presets">
+              <button type="button" class="weight-btn" data-weight="2" title="Fine (2px)">
+                <span class="weight-preview w-fine"></span>
+                <span>Fine</span>
+              </button>
+              <button type="button" class="weight-btn active" data-weight="3" title="Medium (3px)">
+                <span class="weight-preview w-med"></span>
+                <span>Med</span>
+              </button>
+              <button type="button" class="weight-btn" data-weight="6" title="Bold (6px)">
+                <span class="weight-preview w-bold"></span>
+                <span>Bold</span>
+              </button>
+            </div>
+            <input type="range" class="ink-range-slider" id="stroke-width-slider" min="1" max="14" step="1" value="3" aria-label="Stroke width in pixels" />
+
+            <div class="popover-section-label">Ink Color</div>
+            <div class="swatch-grid" role="group" aria-label="Default Ink Colors">
+              <button type="button" class="swatch-btn swatch-adaptive active" data-ink="auto" title="Adaptive Ink (Black / White)" aria-label="Adaptive Ink"></button>
+              <button type="button" class="swatch-btn" data-ink="#64748b" title="Slate Gray" aria-label="Slate Gray" style="--swatch:#64748b"></button>
+              <button type="button" class="swatch-btn" data-ink="#ef4444" title="Crimson Red" aria-label="Crimson Red" style="--swatch:#ef4444"></button>
+              <button type="button" class="swatch-btn" data-ink="#f59e0b" title="Warm Amber" aria-label="Warm Amber" style="--swatch:#f59e0b"></button>
+              <button type="button" class="swatch-btn" data-ink="#f97316" title="Orange" aria-label="Orange" style="--swatch:#f97316"></button>
+              <button type="button" class="swatch-btn" data-ink="#eab308" title="Gold" aria-label="Gold" style="--swatch:#eab308"></button>
+              <button type="button" class="swatch-btn" data-ink="#22c55e" title="Emerald Green" aria-label="Emerald Green" style="--swatch:#22c55e"></button>
+              <button type="button" class="swatch-btn" data-ink="#14b8a6" title="Teal" aria-label="Teal" style="--swatch:#14b8a6"></button>
+              <button type="button" class="swatch-btn" data-ink="#38bdf8" title="Sky Blue" aria-label="Sky Blue" style="--swatch:#38bdf8"></button>
+              <button type="button" class="swatch-btn" data-ink="#3b82f6" title="Royal Blue" aria-label="Royal Blue" style="--swatch:#3b82f6"></button>
+              <button type="button" class="swatch-btn" data-ink="#8b5cf6" title="Indigo / Violet" aria-label="Indigo Violet" style="--swatch:#8b5cf6"></button>
+              <button type="button" class="swatch-btn" data-ink="#ec4899" title="Magenta" aria-label="Magenta" style="--swatch:#ec4899"></button>
+            </div>
+
+            <div class="popover-label-row">
+              <span class="popover-section-label">Hue</span>
+              <span class="popover-value" id="hue-value">38°</span>
+            </div>
+            <input type="range" class="hue-slider" id="ink-hue-slider" min="0" max="360" step="1" value="38" aria-label="Custom ink hue spectrum" />
+
+            <div class="custom-color-row">
+              <label class="custom-color-label" for="ink-custom-color">
+                <input type="color" id="ink-custom-color" value="#f59e0b" aria-label="Custom ink color picker" />
+                <span>Custom</span>
+              </label>
+              <span class="popover-value" id="ink-hex-value">AUTO</span>
+            </div>
+          </div>
+        </div>
+      </nav>
+
+      <div class="rail-footer">
+        <button type="button" class="rail-btn" id="paper-style-btn" title="Paper Style: Engineering Grid" aria-label="Cycle Paper Style">
+          <svg class="paper-icon-grid" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+          <svg class="paper-icon-ruled" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" hidden><path d="M4 7h16"/><path d="M4 12h16"/><path d="M4 17h16"/></svg>
+          <svg class="paper-icon-blank" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" hidden><rect x="4" y="4" width="16" height="16" rx="2.5"/></svg>
+        </button>
+        <button type="button" class="rail-btn" id="theme-toggle-btn" title="Switch to Drafting Paper (Light)" aria-label="Toggle Color Theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        </button>
+        <button type="button" class="rail-btn" id="rail-models-btn" title="Offline Model Manager" aria-label="Open Offline Model Manager">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/><line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/></svg>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ============================================================
+         MAIN COLUMN: ZONE A (40px Top Tab Bar) + ZONE C + ZONE D
+         ============================================================ -->
+    <div class="main-column">
+
+      <!-- ZONE A: SLIM FLUSH TOP TAB BAR (40px) -->
+      <header class="tab-bar" aria-label="Workspace Tabs and Controls">
+        <div class="tab-strip-wrap">
+          <div class="tab-strip" id="tab-strip" role="tablist"></div>
+          <div class="dropdown-wrap">
+            <button type="button" class="tab-add-btn" id="tab-add-btn" title="New Sheet" aria-label="New Sheet" aria-haspopup="true" aria-expanded="false">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+            </button>
+            <div class="floating-popover menu-popover" id="new-sheet-popover" role="menu" hidden>
+              <button type="button" class="menu-item" id="add-board-sheet" role="menuitem">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 9h18"/><path d="M3 15h18"/><path d="M9 3v18"/><path d="M15 3v18"/><rect x="3" y="3" width="18" height="18" rx="2"/></svg>
+                <span>New Infinite Board</span>
+              </button>
+              <button type="button" class="menu-item" id="add-scratchpad-sheet" role="menuitem">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="4" rx="1"/><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="3" y="16" width="18" height="4" rx="1"/></svg>
+                <span>New Scratchpad</span>
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="tab-bar-right">
+          <div class="dropdown-wrap">
+            <button type="button" class="topbar-btn" id="file-menu-btn" aria-haspopup="true" aria-expanded="false">
+              <span>File</span>
+              <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="floating-popover menu-popover align-right" id="file-popover" role="menu" hidden>
+              <button type="button" class="menu-item" id="menu-new-sheet" role="menuitem">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
+                <span>New Sheet</span>
+              </button>
+              <button type="button" class="menu-item" id="menu-open-project" role="menuitem">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+                <span>Open Project</span>
+              </button>
+              <button type="button" class="menu-item" id="menu-save-project" role="menuitem">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/></svg>
+                <span>Save Project</span>
+              </button>
+              <span class="menu-sep" aria-hidden="true"></span>
+              <button type="button" class="menu-item" id="menu-export-png" role="menuitem">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Export PNG</span>
+              </button>
+              <button type="button" class="menu-item" id="menu-import-image" role="menuitem">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                <span>Import Image</span>
+              </button>
+            </div>
+          </div>
+
+          <button type="button" class="engine-status-pill" id="engine-status-btn" title="Open Offline Model Manager" aria-label="Open Offline Model Manager">
+            <span class="status-dot amber" id="engine-status-dot"></span>
+            <span id="engine-status-label">Setup Needed</span>
+          </button>
+
+          <button type="button" class="topbar-icon-btn" id="inspector-toggle-btn" title="Toggle Math Tape & Inspector" aria-label="Toggle Inspector Drawer">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="15" y1="3" x2="15" y2="21"/></svg>
+          </button>
+
+          <button type="button" class="topbar-icon-btn" id="fullscreen-btn" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">
+            <svg class="icon-fs-enter" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>
+            <svg class="icon-fs-exit" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>
+          </button>
+        </div>
+      </header>
+
+      <!-- MIDDLE ROW: ZONE C (WORKSPACE) + ZONE D (RIGHT INSPECTOR) -->
+      <div class="workspace-row">
+
+        <!-- ZONE C: CENTER WORKSPACE -->
+        <main class="workspace-area" id="workspace-area">
+
+          <!-- Infinite Board View -->
+          <div class="board-stage" id="board-stage" data-paper="grid">
+            <canvas id="infinite-canvas"></canvas>
+            <div class="eraser-cursor" id="eraser-cursor" hidden></div>
+
+            <div class="canvas-empty-hint" id="canvas-empty-hint">
+              Write an equation, then drag with <strong>Solve</strong> <kbd>M</kbd> to compute
+            </div>
+
+            <!-- Inline whisper-clean frameless teal answer tags layer -->
+            <div class="inline-tags-layer" id="inline-tags-layer"></div>
+
+            <!-- Selection bounding box floating actions (duplicate & delete) -->
+            <div class="selection-actions" id="selection-actions" hidden>
+              <button type="button" class="sel-action-btn" id="sel-duplicate-btn" title="Duplicate (Ctrl+D)" aria-label="Duplicate selection">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+              <button type="button" class="sel-action-btn danger" id="sel-delete-btn" title="Delete (Del)" aria-label="Delete selection">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+              </button>
+            </div>
+
+            <!-- Bottom-Left Micro-Bar -->
+            <div class="micro-bar" role="toolbar" aria-label="Canvas Quick Controls">
+              <button type="button" class="micro-btn" id="board-undo-btn" title="Undo (Ctrl+Z)" aria-label="Undo" disabled>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+              </button>
+              <button type="button" class="micro-btn" id="board-redo-btn" title="Redo (Ctrl+Y)" aria-label="Redo" disabled>
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M21 7v6h-6"/><path d="M3 17a9 9 0 0 1 9-9 9 9 0 0 1 6 2.3l3 2.7"/></svg>
+              </button>
+              <span class="micro-sep" aria-hidden="true"></span>
+              <button type="button" class="micro-zoom-btn" id="zoom-reset-btn" title="Reset zoom to 100%" aria-label="Reset zoom to 100%">100%</button>
+              <span class="micro-sep" aria-hidden="true"></span>
+              <button type="button" class="micro-btn danger" id="clear-sheet-btn" title="Clear Sheet" aria-label="Clear Sheet">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/><path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Structured Scratchpad View -->
+          <div class="scratchpad-scroll" id="scratchpad-view" data-paper="grid" hidden>
+            <div class="scratchpad-inner">
+              <div class="scratchpad-header">
+                <div>
+                  <h1 class="scratchpad-title" id="scratchpad-sheet-title">Scratchpad</h1>
+                  <p class="scratchpad-sub">Write equations row by row and inspect full derivations on the right.</p>
+                </div>
+                <button type="button" class="btn-amber" id="add-equation-btn">
+                  <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+                  <span>Add Equation</span>
+                </button>
+              </div>
+              <div class="scratchpad-cards" id="scratchpad-cards"></div>
+            </div>
+          </div>
+
+        </main>
+
+        <!-- ZONE D: RESIZABLE & COLLAPSIBLE RIGHT "MATH TAPE & INSPECTOR" DRAWER -->
+        <div class="drawer-resize-handle" id="drawer-resize-handle" role="separator" aria-orientation="vertical" aria-label="Resize Math Tape & Inspector drawer" title="Drag to resize"></div>
+        <aside class="inspector-drawer" id="inspector-drawer" aria-label="Math Tape and Inspector">
+          <div class="inspector-inner">
+          <div class="inspector-header">
+            <span class="inspector-title">Math Tape &amp; Inspector</span>
+            <button type="button" class="inspector-collapse-btn" id="inspector-collapse-btn" title="Collapse Inspector" aria-label="Collapse Inspector">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+            </button>
+          </div>
+
+          <div class="inspector-body">
+            <!-- Selected Equation Card -->
+            <section class="inspector-selected" id="inspector-selected" hidden>
+              <div class="sel-card-meta">
+                <span class="sel-status-tag">
+                  <span class="meta-dot"></span>
+                  <span id="insp-op-label">SOLVED EQUATION</span>
+                </span>
+                <span class="sel-engine-tag" id="insp-engine-tag">TexTeller</span>
+              </div>
+
+              <div class="insp-expr" id="insp-expr"></div>
+
+              <div class="insp-answer-card">
+                <div class="insp-answer" id="insp-answer"></div>
+                <div class="insp-approx" id="insp-approx" hidden></div>
+              </div>
+
+              <div class="insp-latex-row">
+                <input type="text" class="insp-latex-input" id="insp-latex-input" placeholder="Edit LaTeX and press Enter…" aria-label="Editable LaTeX expression" />
+                <button type="button" class="insp-resolve-btn" id="insp-resolve-btn">Re-solve</button>
+              </div>
+
+              <div class="insp-qwen-row">
+                <button type="button" class="btn-secondary-sm" id="insp-qwen-btn" hidden>Repair with Qwen</button>
+                <button type="button" class="btn-muted-link" id="insp-install-qwen-btn">Install Qwen Repair</button>
+              </div>
+
+              <div class="insp-steps" id="insp-steps" hidden></div>
+
+              <div class="insp-footer-actions">
+                <button type="button" class="btn-footer-sm" id="insp-copy-latex-btn">Copy LaTeX</button>
+                <button type="button" class="btn-footer-sm" id="insp-copy-answer-btn">Copy Answer</button>
+                <button type="button" class="btn-footer-sm danger" id="insp-delete-entry-btn">Delete Entry</button>
+              </div>
+            </section>
+
+            <div class="inspector-empty" id="inspector-empty">
+              <div class="empty-glyph">∫</div>
+              <p>Solve an equation with <strong>Solve</strong> <kbd>M</kbd> on the Board or press <strong>▶</strong> in a Scratchpad card to inspect steps here.</p>
+            </div>
+
+            <!-- Live Math Tape (reverse-chronological) -->
+            <section class="tape-section" id="tape-section" hidden>
+              <div class="tape-header">
+                <span>History Tape</span>
+                <span class="tape-count" id="tape-count">0</span>
+              </div>
+              <div class="tape-list" id="tape-list"></div>
+            </section>
+          </div>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+
+    <!-- Hidden File Inputs -->
+    <input type="file" id="open-project-input" accept="application/json,.json" hidden />
+    <input type="file" id="import-image-input" accept="image/*" hidden />
+
+    <!-- Confirm Clear Sheet Modal -->
+    <div class="modal-backdrop" id="clear-modal" role="dialog" aria-modal="true" aria-labelledby="clear-modal-title" hidden>
+      <div class="modal-card modal-confirm">
+        <h2 class="modal-title" id="clear-modal-title">Clear active sheet?</h2>
+        <p class="modal-desc" id="clear-modal-desc">This will remove all strokes, images, and solved answers on this sheet. This cannot be undone.</p>
+        <div class="modal-actions">
+          <button type="button" class="btn-secondary-modal" id="clear-cancel-btn">Cancel</button>
+          <button type="button" class="btn-danger-solid" id="clear-continue-btn">Clear Sheet</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Offline Model Manager Modal -->
+    <div class="modal-backdrop" id="model-modal" role="dialog" aria-modal="true" aria-labelledby="model-modal-title" hidden>
+      <div class="modal-card modal-models">
+        <div class="modal-header modal-models-header">
+          <div>
+            <h2 class="modal-title" id="model-modal-title">Offline Models</h2>
+            <p class="modal-subtitle">Everything runs privately on your laptop — no internet needed after downloading.</p>
+          </div>
+          <button type="button" class="topbar-icon-btn" id="model-close-btn" aria-label="Close Model Manager">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="system-specs-bar" id="system-rec-card">
+          <span class="rec-dot" id="sys-rec-dot"></span>
+          <span class="system-rec-specs" id="sys-specs-line">Detecting RAM &amp; GPU…</span>
+        </div>
+
+        <div class="model-list" id="model-list"></div>
+
+        <div class="model-modal-footer">
+          <div class="footer-path-wrap">
+            <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/></svg>
+            <span class="footer-note footer-path" id="models-dir-text" title="Local model folder">%LOCALAPPDATA%\InfiniteMath\models</span>
+          </div>
+          <button type="button" class="btn-secondary-modal model-done-btn" id="model-done-btn">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bare Floating Help Trigger (always available, bottom-right) -->
+    <button type="button" class="help-corner-btn" id="help-corner-btn" title="Guide &amp; Shortcuts (?)" aria-label="Open InfiniteMath Guide">?</button>
+
+    <!-- Guide & Motivation Modal (matches Offline Models panel) -->
+    <div class="modal-backdrop" id="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-modal-title" hidden>
+      <div class="modal-card modal-models modal-guide">
+        <div class="modal-header modal-models-header">
+          <div>
+            <h2 class="modal-title" id="guide-modal-title">InfiniteMath Guide</h2>
+            <p class="modal-subtitle">A quick offline helper so you can stay focused on thinking, not typing numbers.</p>
+          </div>
+          <button type="button" class="topbar-icon-btn" id="guide-close-btn" aria-label="Close Guide">
+            <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+          </button>
+        </div>
+
+        <div class="guide-tabs" role="tablist" aria-label="Guide Sections">
+          <button type="button" class="guide-tab active" role="tab" aria-selected="true" data-guide-tab="usage" id="gtab-usage">How to Use</button>
+          <button type="button" class="guide-tab" role="tab" aria-selected="false" data-guide-tab="motive" id="gtab-motive">Why I Built This</button>
+          <button type="button" class="guide-tab" role="tab" aria-selected="false" data-guide-tab="shortcuts" id="gtab-shortcuts">Shortcuts &amp; Tips</button>
+        </div>
+
+        <div class="guide-panels">
+          <!-- Tab 1: How to Use -->
+          <div class="guide-panel" role="tabpanel" aria-labelledby="gtab-usage" data-guide-panel="usage">
+            <div class="guide-card">
+              <div class="guide-card-title">1. Write Freely</div>
+              <p class="guide-card-text">Sketch equations with <strong>Pen</strong> <kbd>P</kbd> on the Infinite Board, or click <strong>+</strong> in the top bar to open a lined <strong>Scratchpad</strong> tab and work row by row.</p>
+            </div>
+            <div class="guide-card">
+              <div class="guide-card-title">2. Highlight to Check</div>
+              <p class="guide-card-text">Pick <strong>Solve</strong> <kbd>M</kbd> and drag a box around the exact step you stumbled on. The handwritten answer appears right next to your work — no calculator window or typing needed.</p>
+            </div>
+            <div class="guide-card">
+              <div class="guide-card-title">3. Answers Behave Like Ink</div>
+              <p class="guide-card-text">Solved results zoom and pan with your writing. Move or resize them with <strong>Select</strong> <kbd>S</kbd>, erase them with <strong>Eraser</strong> <kbd>E</kbd>, undo with <kbd>Ctrl+Z</kbd>, or click one to inspect steps on the right.</p>
+            </div>
+            <div class="guide-card">
+              <div class="guide-card-title">4. Shapes &amp; Ink</div>
+              <p class="guide-card-text">Draw boxes, circles, lines, arrows, triangles, and 2D axes with <strong>Shapes</strong> <kbd>G</kbd> (hold <kbd>Shift</kbd> to snap). Open the ink dot on the left rail for 12 colors, Hue slider, and stroke size.</p>
+            </div>
+            <div class="guide-card">
+              <div class="guide-card-title">5. Offline &amp; Private</div>
+              <p class="guide-card-text">Click the top-right status pill (or rail sliders) to manage <strong>Offline Models</strong>. Once downloaded, everything stays on your laptop and works with zero internet.</p>
+            </div>
+          </div>
+
+          <!-- Tab 2: Why I Built This -->
+          <div class="guide-panel" role="tabpanel" aria-labelledby="gtab-motive" data-guide-panel="motive" hidden>
+            <div class="guide-card guide-card-lead">
+              <div class="guide-card-title">Focus on the logic, not tiny calculations</div>
+              <p class="guide-card-text">While solving math, I kept losing time and focus on simple arithmetic and routine steps. Even reaching for a calculator and typing numbers in broke my train of thought.</p>
+            </div>
+            <div class="guide-card">
+              <div class="guide-card-title">A small helper, not a shortcut</div>
+              <p class="guide-card-text">InfiniteMath isn't built to spoon-feed complete answers or do the thinking for you. You work through the problem yourself — and whenever you hit a calculation that slows you down, just highlight it and keep going.</p>
+            </div>
+            <div class="guide-card">
+              <div class="guide-card-title">Calm, fast, and out of your way</div>
+              <p class="guide-card-text">No accounts, no cloud uploads, no clutter. Just a quiet sheet of digital paper that checks the small stuff instantly when you ask, then gets right back out of your way.</p>
+            </div>
+          </div>
+
+          <!-- Tab 3: Shortcuts & Tips -->
+          <div class="guide-panel" role="tabpanel" aria-labelledby="gtab-shortcuts" data-guide-panel="shortcuts" hidden>
+            <div class="guide-grid-2">
+              <div class="guide-card">
+                <div class="guide-card-title">Tools</div>
+                <div class="shortcut-list">
+                  <div class="shortcut-row"><span>Pen</span><kbd>P</kbd></div>
+                  <div class="shortcut-row"><span>Eraser</span><kbd>E</kbd></div>
+                  <div class="shortcut-row"><span>Lasso / Select</span><kbd>S</kbd></div>
+                  <div class="shortcut-row"><span>Pan (or hold)</span><span><kbd>H</kbd> <kbd>Space</kbd></span></div>
+                  <div class="shortcut-row"><span>Shapes</span><kbd>G</kbd></div>
+                  <div class="shortcut-row"><span>Solve Region</span><kbd>M</kbd></div>
+                </div>
+              </div>
+              <div class="guide-card">
+                <div class="guide-card-title">Canvas &amp; Keys</div>
+                <div class="shortcut-list">
+                  <div class="shortcut-row"><span>Zoom (50–250%)</span><kbd>Wheel</kbd></div>
+                  <div class="shortcut-row"><span>Undo / Redo</span><span><kbd>Ctrl+Z</kbd> <kbd>Y</kbd></span></div>
+                  <div class="shortcut-row"><span>Duplicate</span><kbd>Ctrl+D</kbd></div>
+                  <div class="shortcut-row"><span>Delete selected</span><kbd>Del</kbd></div>
+                  <div class="shortcut-row"><span>Snap shape</span><kbd>Shift</kbd></div>
+                  <div class="shortcut-row"><span>Guide / Close</span><span><kbd>?</kbd> <kbd>Esc</kbd></span></div>
+                </div>
+              </div>
+            </div>
+            <div class="guide-card">
+              <div class="guide-card-title">Helpful Tips</div>
+              <ul class="guide-tips">
+                <li><strong>Double-click</strong> any sheet tab to rename it.</li>
+                <li><strong>Drag the left edge</strong> of the right Inspector drawer to resize it (260–580px).</li>
+                <li><strong>Edit LaTeX</strong> directly in the Inspector and press <kbd>Enter</kbd> if handwriting OCR ever misreads a symbol.</li>
+                <li>Press <strong>100%</strong> in the bottom-left bar anytime to reset zoom and recenter your work.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+
+        <div class="model-modal-footer">
+          <span class="footer-note">Press <kbd>?</kbd> anytime to open this guide. <span class="footer-version">· v1.1.0</span></span>
+          <button type="button" class="btn-secondary-modal model-done-btn" id="guide-done-btn">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+  </div>
+
+  <script src="app.js?v=1.1.0"></script>
+</body>
+</html>

@@ -23,9 +23,25 @@ wheels/
 .installed.cfg
 *.egg
 
-# Temporary images and artifacts
+# Virtual environments
+.venv-desktop/
+
+# Temporary images, recordings, and build artifacts
 temp_canvas.png
+temp_equation.png
+temp_*.png
+test_math.png
+Recording.mp4
+Output/
+bin/
+.build-tmp/
+convert_hf_to_gguf.py
 *.tmp
+*.gguf
+models/
+llama.cpp/
+.env
+.env.*
 
 # OS generated
 .DS_Store
