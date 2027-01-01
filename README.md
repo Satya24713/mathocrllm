@@ -1,4 +1,4 @@
-# InfiniteMath `v1.1.0`
+# InfiniteMath `v1.2.0`
 
 A standalone, **100% offline** Windows desktop precision math workstation powered by local handwriting OCR and a deterministic **SymPy** symbolic engine. No Ollama, no Gemini, no Gradio, no cloud APIs, and no pre-bundled model weights.
 
@@ -29,11 +29,12 @@ Models are **not** bundled with the installer. Download only what you need from 
 
 | Model | Role | Source Repo | Approx. Download | RAM Note | Runtime |
 | --- | --- | --- | --- | --- | --- |
-| **TexTeller 3.0** | Default OCR (Recommended) | `OleehyO/TexTeller` | ~1.25 GB | ~1.5 GB RAM | In-process ONNX |
+| **Qwen3.5 0.8B Vision** | Most capable OCR — equations & labeled shapes (`Q8_0` GGUF + mmproj) | `ggml-org/Qwen3.5-0.8B-GGUF` | ~906 MB | ~1.6 GB RAM | Embedded `llama-server.exe` |
+| **TexTeller 3.0** | Lightweight OCR (CPU/ONNX, no LLM server) | `OleehyO/TexTeller` | ~1.25 GB | ~1.5 GB RAM | In-process ONNX |
 | **Qwen Math Repair** | Optional LaTeX repair (`Q4_K_M` GGUF) | `bartowski/Qwen2.5-Math-1.5B-Instruct-GGUF` | ~986 MB | ~1.8 GB RAM | Embedded `llama-server.exe` |
 | **GLM-OCR Vision** | Optional multimodal OCR (`Q8_0` GGUF + mmproj) | `ggml-org/GLM-OCR-GGUF` | ~1.43 GB | ~2.5 GB RAM | Embedded `llama-server.exe` |
 
-> **Note:** TexTeller 3.0 runs directly in-process via ONNX Runtime. Qwen Math Repair and GLM-OCR Vision use the embedded `llama-server.exe` runtime (placed in `bin\llama\` during packaging — see [BUILD_WINDOWS.md](BUILD_WINDOWS.md)).
+> **Note:** TexTeller 3.0 runs directly in-process via ONNX Runtime. Qwen3.5 0.8B Vision, Qwen Math Repair, and GLM-OCR Vision use the embedded `llama-server.exe` runtime (placed in `bin\llama\` during packaging — see [BUILD_WINDOWS.md](BUILD_WINDOWS.md)). When using Qwen3.5 0.8B Vision, any shape reasoning is shown in a collapsible **Vision reasoning** accordion in the Inspector drawer.
 
 ---
 

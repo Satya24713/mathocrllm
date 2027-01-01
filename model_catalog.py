@@ -62,16 +62,36 @@ GLM_OCR_BASE = os.environ.get(
     "https://huggingface.co/ggml-org/GLM-OCR-GGUF/resolve/main",
 ).rstrip("/")
 
+QWEN35_VL_BASE = os.environ.get(
+    "INFINITEMATH_QWEN35_VL_BASE_URL",
+    "https://huggingface.co/ggml-org/Qwen3.5-0.8B-GGUF/resolve/main",
+).rstrip("/")
+
 
 MODEL_SPECS: dict[str, ModelSpec] = {
+    "qwen35_vl": ModelSpec(
+        id="qwen35_vl",
+        name="Qwen3.5 0.8B Vision",
+        role="ocr",
+        recommended=True,
+        requires_llama=True,
+        format_label="Q8_0 GGUF + mmproj",
+        description="Most capable option. Reads handwritten equations and labeled shapes/diagrams (triangles, circles, boxes), then outputs LaTeX to solve.",
+        ram_note="~1.6 GB RAM",
+        repo_id="ggml-org/Qwen3.5-0.8B-GGUF",
+        files=(
+            ModelFileSpec("Qwen3.5-0.8B-Q8_0.gguf", f"{QWEN35_VL_BASE}/Qwen3.5-0.8B-Q8_0.gguf", 833_590_240),
+            ModelFileSpec("mmproj-Qwen3.5-0.8B-Q8_0.gguf", f"{QWEN35_VL_BASE}/mmproj-Qwen3.5-0.8B-Q8_0.gguf", 115_923_616),
+        ),
+    ),
     "texteller": ModelSpec(
         id="texteller",
         name="TexTeller 3.0",
         role="ocr",
-        recommended=True,
+        recommended=False,
         requires_llama=False,
         format_label="ONNX",
-        description="Turns your handwriting into math equations. Required (pick either this or GLM-OCR Vision).",
+        description="Lightweight OCR for neat handwriting and formulas on CPU with no LLM server needed. Optional alternative to Qwen3.5.",
         ram_note="~1.5 GB RAM",
         repo_id="OleehyO/TexTeller",
         files=(
@@ -108,7 +128,7 @@ MODEL_SPECS: dict[str, ModelSpec] = {
         recommended=False,
         requires_llama=True,
         format_label="Q8_0 GGUF + mmproj",
-        description="Reads messy handwriting, integrals, and matrices more accurately. Optional alternative to TexTeller.",
+        description="Multimodal OCR for dense formulas, integrals, and matrices. Optional alternative to Qwen3.5 and TexTeller.",
         ram_note="~2.5 GB RAM",
         repo_id="ggml-org/GLM-OCR-GGUF",
         files=(
@@ -138,7 +158,7 @@ def load_config() -> dict[str, Any]:
                     data.update(loaded)
             except Exception:
                 pass
-        if data.get("active_engine") not in ("texteller", "glm_ocr"):
+        if data.get("active_engine") not in ("texteller", "glm_ocr", "qwen35_vl"):
             data["active_engine"] = "texteller"
         if not isinstance(data.get("model_urls"), dict):
             data["model_urls"] = {}

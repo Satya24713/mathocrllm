@@ -212,12 +212,12 @@ def _get_system_specs() -> dict[str, Any]:
 
     if (ram_gb >= 14.0 and vram_gb >= 3.5 and is_dedicated) or ram_gb >= 24.0:
         tier = "high"
-        suggested_id = "glm_ocr"
-        headline = "Ready for high-accuracy vision OCR"
+        suggested_id = "qwen35_vl"
+        headline = "Ready for vision-reasoning OCR"
         advice = (
             "Your laptop can run every offline model smoothly. "
-            "Try GLM-OCR Vision for messy handwriting and complex integrals, "
-            "or keep TexTeller 3.0 for instant lightweight solving."
+            "Qwen3.5 0.8B Vision is the most capable option (equations + labeled shapes), "
+            "or use TexTeller 3.0 for instant lightweight CPU solving."
         )
     elif ram_gb >= 12.0 or (is_dedicated and vram_gb >= 2.0):
         tier = "balanced"
@@ -275,6 +275,14 @@ def _estimate_model_compat(model_id: str, specs: dict[str, Any]) -> dict[str, An
         if ram_gb >= 14.0:
             return {"can_run": True, "level": "ok", "speed": "Moderate (CPU)"}
         if ram_gb >= 8.0:
+            return {"can_run": True, "level": "warn", "speed": "Slow (CPU)"}
+        return {"can_run": False, "level": "no", "speed": "Needs more RAM"}
+    if model_id == "qwen35_vl":
+        if is_gpu and vram_gb >= 2.0 and ram_gb >= 6.0:
+            return {"can_run": True, "level": "ok", "speed": "Fast (GPU)"}
+        if ram_gb >= 8.0:
+            return {"can_run": True, "level": "ok", "speed": "Moderate (CPU)"}
+        if ram_gb >= 6.0:
             return {"can_run": True, "level": "warn", "speed": "Slow (CPU)"}
         return {"can_run": False, "level": "no", "speed": "Needs more RAM"}
     return {"can_run": True, "level": "ok", "speed": "Normal"}
@@ -382,7 +390,7 @@ def api_recognize(req: RecognizeRequest):
     chosen_engine = req.engine.strip() or mc.get_active_engine()
     t0 = time.perf_counter()
     try:
-        raw_latex, engine_label = me.recognize_latex_with_engine(img, chosen_engine)
+        raw_latex, engine_label, reasoning = me.recognize_with_engine_ex(img, chosen_engine)
     except me.ModelNotInstalledError as e:
         return {
             "status": "model_not_installed",
@@ -406,13 +414,16 @@ def api_recognize(req: RecognizeRequest):
     ocr_ms = round((time.perf_counter() - t0) * 1000.0, 1)
     clean_latex = me.sanitize_latex(raw_latex)
 
-    return {
+    payload: dict[str, Any] = {
         "status": "ok",
         "latex": clean_latex,
         "raw_latex": raw_latex,
         "engine_label": engine_label,
         "ocr_ms": ocr_ms,
     }
+    if reasoning:
+        payload["reasoning"] = reasoning
+    return payload
 
 
 @app.post("/api/solve")
@@ -510,7 +521,7 @@ def api_models_set_active(req: SetActiveModelRequest):
         raise HTTPException(status_code=400, detail="llama-server.exe is missing from bin\\llama\\.")
 
     # Release llama-server when switching back to in-process ONNX to save RAM
-    if not spec.requires_llama and llama_runtime.running_model_key == "glm_ocr":
+    if not spec.requires_llama and llama_runtime.running_model_key in ("glm_ocr", "qwen35_vl"):
         llama_runtime.stop()
 
     mc.save_config({"active_engine": req.model_id})

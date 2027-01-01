@@ -1,6 +1,6 @@
-# Building InfiniteMath `v1.1.0` for Windows (`.exe` + Installer)
+# Building InfiniteMath `v1.2.0` for Windows (`.exe` + Installer)
 
-This guide builds **InfiniteMath `v1.1.0`** as a standalone, 100%-offline-capable Windows desktop app (`dist\InfiniteMath\InfiniteMath.exe`) and a per-user installer (`Output\InfiniteMath-Setup.exe`) with **no pre-bundled models**, **no Ollama**, **no Gemini**, and **no Admin/UAC prompt** during install.
+This guide builds **InfiniteMath `v1.2.0`** as a standalone, 100%-offline-capable Windows desktop app (`dist\InfiniteMath\InfiniteMath.exe`) and a per-user installer (`Output\InfiniteMath-Setup.exe`) with **no pre-bundled models**, **no Ollama**, **no Gemini**, and **no Admin/UAC prompt** during install.
 
 > Note: First launch automatically opens the **Offline Models** manager so you can download models directly into `%LOCALAPPDATA%\InfiniteMath\models\`. Offline assets (`static\vendor\katex\` and `static\assets\infinitemath.ico`) are already tracked in the repository.
 
@@ -17,7 +17,7 @@ This guide builds **InfiniteMath `v1.1.0`** as a standalone, 100%-offline-capabl
 
 ## Step 1: Download & Place `llama-server.exe` + Vulkan DLLs into `bin\llama\`
 
-Optional for **TexTeller 3.0 (ONNX)**; required for **Qwen Math Repair (GGUF)** and **GLM-OCR Vision (GGUF)**.
+Optional for **TexTeller 3.0 (ONNX)**; required for **Qwen3.5 0.8B Vision (GGUF)**, **Qwen Math Repair (GGUF)**, and **GLM-OCR Vision (GGUF)**.
 
 ```powershell
 New-Item -ItemType Directory -Force -Path ".\bin\llama" | Out-Null
@@ -129,6 +129,7 @@ Stored under `%LOCALAPPDATA%\InfiniteMath\models\`:
 
 | Model | Role | Approx. Download Size | RAM Note | Runtime |
 | --- | --- | --- | --- | --- |
-| **TexTeller 3.0** (`OleehyO/TexTeller`) | Default OCR (Recommended) | ~1.25 GB | ~1.5 GB RAM | In-process ONNX |
+| **Qwen3.5 0.8B Vision** (`Q8_0` GGUF + mmproj) | Most capable OCR (equations + shapes) | ~906 MB | ~1.6 GB RAM | Embedded `llama-server.exe` |
+| **TexTeller 3.0** (`OleehyO/TexTeller`) | Lightweight CPU OCR | ~1.25 GB | ~1.5 GB RAM | In-process ONNX |
 | **Qwen Math Repair** (`Q4_K_M` GGUF) | Optional LaTeX repair | ~986 MB | ~1.8 GB RAM | Embedded `llama-server.exe` |
 | **GLM-OCR Vision** (`Q8_0` GGUF + mmproj) | Optional multimodal OCR | ~1.43 GB | ~2.5 GB RAM | Embedded `llama-server.exe` |

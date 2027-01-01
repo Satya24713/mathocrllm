@@ -196,7 +196,7 @@ class LlamaRuntime:
                 f"Timed out waiting for llama-server ({model_key}) health check after {startup_timeout:.0f}s.\n{tail}"
             )
 
-    def chat_completion(
+    def chat_completion_message(
         self,
         model_key: str,
         model_path: Path,
@@ -207,8 +207,9 @@ class LlamaRuntime:
         temperature: float = 0.0,
         max_tokens: int = 256,
         stop: list[str] | None = None,
+        extra_body: dict[str, Any] | None = None,
         timeout: float = 120.0,
-    ) -> str:
+    ) -> dict[str, Any]:
         base_url = self.ensure_running(
             model_key=model_key,
             model_path=model_path,
@@ -223,6 +224,8 @@ class LlamaRuntime:
         }
         if stop:
             payload["stop"] = stop
+        if extra_body:
+            payload.update(extra_body)
 
         with httpx.Client(timeout=timeout) as client:
             resp = client.post(f"{base_url}/v1/chat/completions", json=payload)
@@ -232,8 +235,36 @@ class LlamaRuntime:
         choices = data.get("choices") or []
         if not choices:
             raise LlamaServerError("Empty response from llama-server /v1/chat/completions.")
-        content = choices[0].get("message", {}).get("content", "")
-        return str(content).strip()
+        message = choices[0].get("message") or {}
+        return dict(message)
+
+    def chat_completion(
+        self,
+        model_key: str,
+        model_path: Path,
+        messages: list[dict[str, Any]],
+        *,
+        mmproj_path: Path | None = None,
+        ctx_size: int = 2048,
+        temperature: float = 0.0,
+        max_tokens: int = 256,
+        stop: list[str] | None = None,
+        extra_body: dict[str, Any] | None = None,
+        timeout: float = 120.0,
+    ) -> str:
+        message = self.chat_completion_message(
+            model_key=model_key,
+            model_path=model_path,
+            messages=messages,
+            mmproj_path=mmproj_path,
+            ctx_size=ctx_size,
+            temperature=temperature,
+            max_tokens=max_tokens,
+            stop=stop,
+            extra_body=extra_body,
+            timeout=timeout,
+        )
+        return str(message.get("content", "")).strip()
 
     def _close_log_locked(self) -> None:
         if self._log_file is not None:

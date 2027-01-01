@@ -2235,6 +2235,7 @@
 
       entry.latex = cleanDisplayLatex(rec.latex || "");
       entry.engineLabel = rec.engine_label || "";
+      entry.reasoning = rec.reasoning || "";
       entry.loadingText = "Solving…";
       syncViewsForEntry(sheet, entry);
       await resolveEntryFromLatex(sheet, entry, entry.latex);
@@ -2426,6 +2427,27 @@
 
       inspSteps.innerHTML = "";
       const groupedSteps = groupDerivationSteps(entry.steps);
+      if (entry.reasoning) {
+        const rDet = document.createElement("details");
+        rDet.className = "step-accordion";
+        const rSum = document.createElement("summary");
+        const rChev = document.createElement("span");
+        rChev.className = "step-chevron";
+        rChev.textContent = "▸";
+        const rTitle = document.createElement("span");
+        rTitle.className = "step-title-text";
+        rTitle.textContent = "Vision reasoning";
+        rSum.appendChild(rChev);
+        rSum.appendChild(rTitle);
+        const rBody = document.createElement("div");
+        rBody.className = "step-content";
+        rBody.style.whiteSpace = "pre-wrap";
+        rBody.textContent = entry.reasoning;
+        rDet.appendChild(rSum);
+        rDet.appendChild(rBody);
+        inspSteps.appendChild(rDet);
+        inspSteps.hidden = false;
+      }
       if (groupedSteps.length > 0) {
         inspSteps.hidden = false;
         groupedSteps.forEach((grp, idx) => {
@@ -2469,7 +2491,7 @@
           if (joinedBody) det.appendChild(content);
           inspSteps.appendChild(det);
         });
-      } else {
+      } else if (!entry.reasoning) {
         inspSteps.hidden = true;
       }
     }
@@ -2682,6 +2704,7 @@
     if (ready) {
       const name = (active?.name || data.active_engine || "").toLowerCase();
       if (name.includes("glm")) label = "GLM-OCR";
+      else if (name.includes("qwen3.5") || name.includes("qwen35")) label = "Qwen3.5";
       else if (name.includes("texteller")) label = "TexTeller";
       else label = active?.name || "Ready";
     }

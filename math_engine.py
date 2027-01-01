@@ -352,10 +352,115 @@ def clean_latex_with_local_llm(raw_latex: str) -> str:
     return repaired
 
 
-def recognize_latex_with_engine(img: Image.Image, engine_choice: str | None = None) -> tuple[str, str]:
-    """Run offline OCR via TexTeller 3.0 (ONNX) or GLM-OCR (embedded llama.cpp)."""
+QWEN35_VL_PROMPT = (
+    "Analyze the image and produce the LaTeX expression for SymPy to evaluate or solve.\n"
+    "If it is an equation or math expression (no geometric shape), output ONLY the LaTeX.\n"
+    "If it is a labeled geometric shape, reply in exactly 2 lines:\n"
+    "Reason: <shape name, dimensions, and symbolic formula>\n"
+    "LaTeX: <unevaluated formula with the given numbers substituted, using \\frac, \\sqrt, \\pi, \\cdot>\n"
+    "Never evaluate the final number in the LaTeX line, and never write labels like Area= or Perimeter=."
+)
+
+
+def _extract_qwen35_result(message: dict) -> tuple[str, str]:
+    """Extract (latex, reasoning) from a Qwen3.5 llama-server message dict."""
+    raw_content = str(message.get("content") or "").strip()
+    reasoning = str(message.get("reasoning_content") or "").strip()
+
+    # Handle inline <think>...</think> tags if server did not separate reasoning_content
+    think_blocks = re.findall(r"<think>([\s\S]*?)</think>", raw_content, flags=re.IGNORECASE)
+    if think_blocks:
+        if not reasoning:
+            reasoning = "\n".join(b.strip() for b in think_blocks if b.strip())
+        raw_content = re.sub(r"<think>[\s\S]*?</think>", "", raw_content, flags=re.IGNORECASE).strip()
+    elif "<think>" in raw_content.lower():
+        parts = re.split(r"<think>", raw_content, flags=re.IGNORECASE)
+        if not reasoning:
+            reasoning = parts[-1].strip()
+        raw_content = parts[0].strip()
+
+    # Parse structured 2-line "Reason: ... / LaTeX: ..." output from fast geometry mode
+    m_reason = re.search(r"^\s*Reason\s*:\s*(.+)$", raw_content, flags=re.IGNORECASE | re.MULTILINE)
+    if m_reason:
+        line_reason = m_reason.group(1).strip()
+        reasoning = f"{reasoning}\n{line_reason}".strip() if reasoning else line_reason
+
+    m_latex = re.search(r"^\s*LaTeX\s*:\s*(.+)$", raw_content, flags=re.IGNORECASE | re.MULTILINE)
+    if m_latex:
+        raw_content = m_latex.group(1).strip()
+    else:
+        fence = re.search(r"```(?:latex|tex|math)?\s*([\s\S]*?)\s*```", raw_content, flags=re.IGNORECASE)
+        if fence:
+            raw_content = fence.group(1).strip()
+        lines = [ln.strip() for ln in raw_content.splitlines() if ln.strip() and not re.match(r"^\s*Reason\s*:", ln, flags=re.IGNORECASE)]
+        if len(lines) > 1:
+            math_lines = [ln for ln in lines if re.search(r"[\\=+\-*/^0-9]", ln)]
+            raw_content = math_lines[-1] if math_lines else lines[-1]
+        elif lines:
+            raw_content = lines[0]
+
+    raw_content = re.sub(r"(\\\[|\\\]|\$\$|\$|```(?:latex|tex|math)?|```)", "", raw_content).strip()
+    raw_content = re.sub(r"\\(?:textstyle|displaystyle|scriptstyle|scriptscriptstyle)\b\s*", "", raw_content).strip()
+    raw_content = re.sub(
+        r"^(?:latex|formula|expression|equation|answer|area|perimeter|circumference|volume)\s*[:=]\s*",
+        "",
+        raw_content,
+        flags=re.IGNORECASE,
+    ).strip()
+    # If Qwen emitted a multi-step evaluation chain for a shape (e.g. \sqrt{5^2+12^2} = ... = 13),
+    # keep the unevaluated first expression so SymPy verifies and derives the result.
+    if reasoning and raw_content.count("=") >= 2:
+        raw_content = raw_content.split("=", 1)[0].strip()
+
+    return raw_content.strip(), reasoning
+
+
+def recognize_with_engine_ex(img: Image.Image, engine_choice: str | None = None) -> tuple[str, str, str]:
+    """Run offline OCR via TexTeller 3.0 (ONNX), GLM-OCR, or Qwen3.5 0.8B Vision (embedded llama.cpp).
+
+    Returns: (raw_latex, engine_label, reasoning)
+    """
     choice = (engine_choice or mc.get_active_engine() or "texteller").strip().lower()
     padded_img = _normalize_image_for_ocr(img)
+
+    if "qwen35" in choice or "qwen3.5" in choice or ("qwen" in choice and "repair" not in choice):
+        if not mc.is_model_installed("qwen35_vl"):
+            raise ModelNotInstalledError(
+                "qwen35_vl",
+                "Qwen3.5 0.8B Vision model is not downloaded yet. Open Model Manager to install it.",
+            )
+        if not is_llama_available():
+            raise LlamaServerError(
+                "llama-server.exe is not bundled in bin\\llama\\. See BUILD_WINDOWS.md to add it."
+            )
+
+        model_path, mmproj_path = mc.get_model_file_paths("qwen35_vl")
+        buf = io.BytesIO()
+        padded_img.save(buf, format="PNG")
+        b64_png = base64.b64encode(buf.getvalue()).decode("ascii")
+
+        messages = [
+            {
+                "role": "user",
+                "content": [
+                    {"type": "text", "text": QWEN35_VL_PROMPT},
+                    {"type": "image_url", "image_url": {"url": f"data:image/png;base64,{b64_png}"}},
+                ],
+            }
+        ]
+        msg = llama_runtime.chat_completion_message(
+            model_key="qwen35_vl",
+            model_path=model_path,
+            mmproj_path=mmproj_path,
+            messages=messages,
+            ctx_size=4096,
+            temperature=0.0,
+            max_tokens=200,
+            stop=["<|im_end|>", "<|endoftext|>"],
+            extra_body={"chat_template_kwargs": {"enable_thinking": False}},
+        )
+        raw_qwen, reasoning = _extract_qwen35_result(msg)
+        return raw_qwen, "Qwen3.5 0.8B (llama.cpp)", reasoning
 
     if "glm" in choice:
         if not mc.is_model_installed("glm_ocr"):
@@ -393,7 +498,7 @@ def recognize_latex_with_engine(img: Image.Image, engine_choice: str | None = No
             stop=["<|im_end|>", "<|endoftext|>"],
         )
         raw_glm = re.sub(r"(\\\[|\\\]|\$\$|\$|```(?:latex)?|```)", "", raw_glm).strip()
-        return raw_glm, "GLM-OCR (llama.cpp)"
+        return raw_glm, "GLM-OCR (llama.cpp)", ""
 
     # Default offline OCR engine: TexTeller 3.0 (ONNX)
     line_crops = segment_formula_lines(padded_img)
@@ -412,9 +517,9 @@ def recognize_latex_with_engine(img: Image.Image, engine_choice: str | None = No
                     if p_clean:
                         cleaned_lines.append(p_clean)
                 if len(cleaned_lines) >= 2:
-                    return " \\\\ ".join(cleaned_lines), "TexTeller 3.0 (ONNX)"
+                    return " \\\\ ".join(cleaned_lines), "TexTeller 3.0 (ONNX)", ""
                 elif len(cleaned_lines) == 1:
-                    return cleaned_lines[0], "TexTeller 3.0 (ONNX)"
+                    return cleaned_lines[0], "TexTeller 3.0 (ONNX)", ""
             except Exception as e:
                 logger.warning("Batched TexTeller multi-line fallback: %s", e)
 
@@ -422,13 +527,20 @@ def recognize_latex_with_engine(img: Image.Image, engine_choice: str | None = No
 
     raw_tt = preds[0].strip() if preds else ""
     raw_tt = re.sub(r"(\\\[|\\\]|\$\$|\$)", "", raw_tt).strip()
-    return raw_tt, "TexTeller 3.0 (ONNX)"
+    return raw_tt, "TexTeller 3.0 (ONNX)", ""
+
+
+def recognize_latex_with_engine(img: Image.Image, engine_choice: str | None = None) -> tuple[str, str]:
+    """Backwards-compatible wrapper returning (raw_latex, engine_label)."""
+    latex, label, _reasoning = recognize_with_engine_ex(img, engine_choice)
+    return latex, label
 
 # ==========================================
 # 2. SANITIZER & MATRIX PARSING HELPERS
 # ==========================================
 def sanitize_latex(latex_str: str) -> str:
     cleaned = re.sub(r"(\$\$|\$|\\\[|\\\]|```(?:latex)?|```)", "", latex_str).strip()
+    cleaned = re.sub(r"\\(?:textstyle|displaystyle|scriptstyle|scriptscriptstyle)\b\s*", "", cleaned).strip()
     cleaned = re.sub(r"=\s*\??\s*$", "", cleaned).strip()
     return cleaned
 

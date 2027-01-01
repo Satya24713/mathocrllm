@@ -1,7 +1,7 @@
 ; Inno Setup 6 script for InfiniteMath (per-user install, no Admin/UAC required)
 
 #define MyAppName "InfiniteMath"
-#define MyAppVersion "1.1.0"
+#define MyAppVersion "1.2.0"
 #define MyAppExeName "InfiniteMath.exe"
 
 [Setup]
