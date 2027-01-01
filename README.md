@@ -1,4 +1,4 @@
-# InfiniteMath `v1.3.0`
+# InfiniteMath `v1.3.1`
 
 A standalone, **100% offline** Windows desktop precision math workstation powered by local handwriting OCR and a deterministic **SymPy** symbolic engine. No Ollama, no Gemini, no Gradio, no cloud APIs, and no pre-bundled model weights.
 

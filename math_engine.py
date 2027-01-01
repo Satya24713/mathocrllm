@@ -309,6 +309,23 @@ MATH_PROOFREADER_SYSTEM_PROMPT = (
 )
 
 
+_OCR_S_PROTECT_RE = re.compile(
+    r"\\(?:begin|end|text|mathrm|mathbf|mathit|mathcal|operatorname|mathsf|mathtt)\s*\{[^{}]*\}"
+    r"|\\[a-zA-Z]+"
+    r"|(?<![a-zA-Z\\])(?:arcsin|arccos|arctan|asinh|acosh|atanh|sinh|cosh|tanh|sech|csch"
+    r"|asin|acos|atan|sin|cos|tan|cot|sec|csc|sqrt|sum|abs|psi|epsilon|varepsilon|sigma"
+    r"|varsigma|cases|matrix|pmatrix|bmatrix|vmatrix|Vmatrix|ans|pi|inf|infty|oo)(?![a-zA-Z])"
+    r"|s"
+)
+
+
+def _fix_ocr_s_to_5(latex_str: str) -> str:
+    """Convert OCR-output lowercase 's' into '5' while preserving LaTeX commands and math words."""
+    if not latex_str or "s" not in latex_str:
+        return latex_str
+    return _OCR_S_PROTECT_RE.sub(lambda m: "5" if m.group(0) == "s" else m.group(0), latex_str)
+
+
 def _clean_repaired_latex(raw_out: str, has_trailing_equal: bool) -> str:
     """Strip reasoning tags, fences, display macros, and prose wrappers from repaired LaTeX."""
     out = re.sub(r"<think>[\s\S]*?</think>", "", raw_out or "", flags=re.IGNORECASE).strip()
@@ -322,6 +339,7 @@ def _clean_repaired_latex(raw_out: str, has_trailing_equal: bool) -> str:
     if len(lines) > 1:
         math_lines = [ln for ln in lines if re.search(r"[\\=+\-*/^!0-9]", ln)]
         out = math_lines[-1] if math_lines else lines[-1]
+    out = _fix_ocr_s_to_5(out)
     if has_trailing_equal and out and not out.endswith("="):
         out += " ="
     return out.strip()
@@ -543,7 +561,7 @@ def recognize_with_engine_ex(img: Image.Image, engine_choice: str | None = None)
             extra_body={"chat_template_kwargs": {"enable_thinking": False}},
         )
         raw_qwen, reasoning = _extract_qwen35_result(msg)
-        return raw_qwen, "Qwen3.5 0.8B (llama.cpp)", reasoning
+        return _fix_ocr_s_to_5(raw_qwen), "Qwen3.5 0.8B (llama.cpp)", reasoning
 
     if "glm" in choice:
         if not mc.is_model_installed("glm_ocr"):
@@ -581,7 +599,7 @@ def recognize_with_engine_ex(img: Image.Image, engine_choice: str | None = None)
             stop=["<|im_end|>", "<|endoftext|>"],
         )
         raw_glm = re.sub(r"(\\\[|\\\]|\$\$|\$|```(?:latex)?|```)", "", raw_glm).strip()
-        return raw_glm, "GLM-OCR (llama.cpp)", ""
+        return _fix_ocr_s_to_5(raw_glm), "GLM-OCR (llama.cpp)", ""
 
     # Default offline OCR engine: TexTeller 3.0 (ONNX)
     line_crops = segment_formula_lines(padded_img)
@@ -600,9 +618,9 @@ def recognize_with_engine_ex(img: Image.Image, engine_choice: str | None = None)
                     if p_clean:
                         cleaned_lines.append(p_clean)
                 if len(cleaned_lines) >= 2:
-                    return " \\\\ ".join(cleaned_lines), "TexTeller 3.0 (ONNX)", ""
+                    return _fix_ocr_s_to_5(" \\\\ ".join(cleaned_lines)), "TexTeller 3.0 (ONNX)", ""
                 elif len(cleaned_lines) == 1:
-                    return cleaned_lines[0], "TexTeller 3.0 (ONNX)", ""
+                    return _fix_ocr_s_to_5(cleaned_lines[0]), "TexTeller 3.0 (ONNX)", ""
             except Exception as e:
                 logger.warning("Batched TexTeller multi-line fallback: %s", e)
 
@@ -610,7 +628,7 @@ def recognize_with_engine_ex(img: Image.Image, engine_choice: str | None = None)
 
     raw_tt = preds[0].strip() if preds else ""
     raw_tt = re.sub(r"(\\\[|\\\]|\$\$|\$)", "", raw_tt).strip()
-    return raw_tt, "TexTeller 3.0 (ONNX)", ""
+    return _fix_ocr_s_to_5(raw_tt), "TexTeller 3.0 (ONNX)", ""
 
 
 def recognize_latex_with_engine(img: Image.Image, engine_choice: str | None = None) -> tuple[str, str]:

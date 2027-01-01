@@ -1,6 +1,6 @@
-# Building InfiniteMath `v1.3.0` for Windows (`.exe` + Installer)
+# Building InfiniteMath `v1.3.1` for Windows (`.exe` + Installer)
 
-This guide builds **InfiniteMath `v1.3.0`** as a standalone, 100%-offline-capable Windows desktop app (`dist\InfiniteMath\InfiniteMath.exe`) and a per-user installer (`Output\InfiniteMath-Setup.exe`) with **no pre-bundled models**, **no Ollama**, **no Gemini**, and **no Admin/UAC prompt** during install.
+This guide builds **InfiniteMath `v1.3.1`** as a standalone, 100%-offline-capable Windows desktop app (`dist\InfiniteMath\InfiniteMath.exe`) and a per-user installer (`Output\InfiniteMath-Setup.exe`) with **no pre-bundled models**, **no Ollama**, **no Gemini**, and **no Admin/UAC prompt** during install.
 
 > Note: First launch automatically opens the **Offline Models** manager so you can download models directly into `%LOCALAPPDATA%\InfiniteMath\models\`. Offline assets (`static\vendor\katex\` and `static\assets\infinitemath.ico`) are already tracked in the repository.
 
